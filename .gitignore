@@ -1,0 +1,6 @@
+Secrets.xcconfig
+BingeLog.xcodeproj
+BingeLog/Info.plist
+.DS_Store
+xcuserdata/
+DerivedData/

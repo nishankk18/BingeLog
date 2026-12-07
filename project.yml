@@ -1,0 +1,40 @@
+name: BingeLog
+options:
+  bundleIdPrefix: com.bingelog
+  deploymentTarget:
+    iOS: "18.0"
+configFiles:
+  Debug: Secrets.xcconfig
+  Release: Secrets.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+targets:
+  BingeLog:
+    type: application
+    platform: iOS
+    sources: [BingeLog]
+    info:
+      path: BingeLog/Info.plist
+      properties:
+        CFBundleDisplayName: BingeLog
+        TMDBToken: $(TMDB_TOKEN)
+        UILaunchScreen: {}
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.bingelog.refresh]
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+    scheme:
+      testTargets: [BingeLogTests]
+  BingeLogTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [BingeLogTests]
+    dependencies:
+      - target: BingeLog
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES

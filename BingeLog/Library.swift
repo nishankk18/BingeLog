@@ -1,0 +1,91 @@
+import Foundation
+import SwiftData
+import UserNotifications
+
+/// Keeps the on-device library in step with TMDB and with pending alerts.
+struct Library {
+    let context: ModelContext
+    var client = TMDBClient()
+
+    /// Adds the show if new, otherwise updates it. Watched marks are kept.
+    func sync(showID: Int) async throws {
+        // All network first: a failure leaves the library untouched.
+        let details = try await client.details(showID)
+        var fetched: [SeasonDetails.Episode] = []
+        for season in details.seasons where season.seasonNumber > 0 { // specials are skipped
+            fetched += try await client.season(season.seasonNumber, of: showID).episodes
+        }
+
+        let found = try context.fetch(FetchDescriptor<Show>(predicate: #Predicate { $0.id == showID })).first
+        let show = found ?? Show(id: showID, name: details.name)
+        if found == nil { context.insert(show) }
+        show.name = details.name
+        show.posterPath = details.posterPath
+        show.genres = details.genres.map(\.name)
+        show.status = details.status ?? ""
+
+        var existing = Dictionary(show.episodes.map { ($0.tmdbID, $0) }, uniquingKeysWith: { first, _ in first })
+        for item in fetched {
+            let episode = existing.removeValue(forKey: item.id) ?? {
+                let new = Episode(tmdbID: item.id)
+                context.insert(new)
+                new.show = show
+                return new
+            }()
+            episode.season = item.seasonNumber
+            episode.number = item.episodeNumber
+            episode.name = item.name
+            episode.airDate = TMDBClient.day(item.airDate)
+            episode.runtime = item.runtime
+        }
+        // Episodes TMDB dropped go, unless they hold watch history.
+        existing.values.filter { $0.watchedAt == nil }.forEach(context.delete)
+        try context.save()
+    }
+
+    func refreshAll() async {
+        let shows = (try? context.fetch(FetchDescriptor<Show>())) ?? []
+        for show in shows where !["Ended", "Canceled"].contains(show.status) {
+            try? await sync(showID: show.id) // one show failing must not stop the rest
+        }
+        UserDefaults.standard.set(Date.now, forKey: "lastRefresh")
+        await rescheduleAlerts()
+    }
+
+    func refreshIfStale() async {
+        let last = UserDefaults.standard.object(forKey: "lastRefresh") as? Date ?? .distantPast
+        if last < .now.addingTimeInterval(-6 * 3600) { await refreshAll() }
+    }
+
+    static func refresh(in container: ModelContainer) async {
+        await Library(context: container.mainContext).refreshAll()
+    }
+
+    func rescheduleAlerts() async {
+        let center = UNUserNotificationCenter.current()
+        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
+        center.removeAllPendingNotificationRequests()
+        let episodes = (try? context.fetch(FetchDescriptor<Episode>())) ?? []
+        for episode in episodes.toNotify() {
+            let content = UNMutableNotificationContent()
+            content.title = episode.show?.name ?? "New episode"
+            content.body = "\(episode.code) airs today: \(episode.name)"
+            content.sound = .default
+            let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: notifyDate(for: episode)!)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: "\(episode.tmdbID)", content: content, trigger: trigger))
+        }
+    }
+}
+
+extension Show {
+    func mark(_ list: some Sequence<Episode>, watched: Bool) {
+        for episode in list where (episode.watchedAt != nil) != watched {
+            episode.watchedAt = watched ? .now : nil
+        }
+    }
+
+    func markThroughWatched(_ episode: Episode) {
+        mark(episodes.filter { ($0.season, $0.number) <= (episode.season, episode.number) }, watched: true)
+    }
+}
