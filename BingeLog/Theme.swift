@@ -1,26 +1,44 @@
 import SwiftUI
 
 enum Theme {
-    static let ground = Color(hex: 0x0F0D12)
-    static let card = Color.white.opacity(0.07)
-    static let line = Color.white.opacity(0.12)
-    static let dim = Color.white.opacity(0.2)
-    static let accent = Color(hex: 0xF0A6E8)
-    static let onAccent = Color(hex: 0x1B1320)
+    // Each colour has a light-mode and a dark-mode value.
+    static let ground = Color(light: 0xF6F1F8, dark: 0x0F0D12)
+    static let card = Color(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.6, darkAlpha: 0.07)
+    static let line = Color(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.08, darkAlpha: 0.12)
+    static let dim = Color(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.14, darkAlpha: 0.2)
+    static let accent = Color(light: 0xB5379F, dark: 0xF0A6E8)
+    /// Fill of the selected pill, chips and primary buttons: white in dark mode, near-black in light.
+    static let solid = Color(light: 0x1B1320, dark: 0xFFFFFF)
+    /// Text and icons on `solid` and on `accent`.
+    static let onAccent = Color(light: 0xFFFFFF, dark: 0x1B1320)
     static let violet = Color(hex: 0x9B4DCA)
     static let pink = Color(hex: 0xE46BB3)
-    /// Chart colours, picked to stay readable on the dark ground.
-    static let palette: [Color] = [0xF0A6E8, 0x7FD1FF, 0xFFC56B, 0x7BE3B0, 0xB69CFF, 0xFF8FA3].map { Color(hex: $0) }
+    /// Chart colours: pastel on the dark ground, deeper on the light one.
+    static let palette: [Color] = zip([0xC43FB4, 0x1E8FD6, 0xD98200, 0x1FA86A, 0x7A55E0, 0xE0496A],
+                                      [0xF0A6E8, 0x7FD1FF, 0xFFC56B, 0x7BE3B0, 0xB69CFF, 0xFF8FA3])
+        .map { Color(light: $0, dark: $1) }
 }
 
 extension Color {
     init(hex: UInt32) {
         self.init(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
     }
+
+    init(light: UInt32, dark: UInt32, lightAlpha: Double = 1, darkAlpha: Double = 1) {
+        // @Sendable keeps this off the main actor: SwiftUI also resolves colours on background threads.
+        self.init(uiColor: UIColor { @Sendable traits in
+            let isDark = traits.userInterfaceStyle == .dark
+            let hex = isDark ? dark : light
+            return UIColor(red: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255,
+                           blue: CGFloat(hex & 0xFF) / 255, alpha: isDark ? darkAlpha : lightAlpha)
+        })
+    }
 }
 
-/// Near-black ground with soft violet, pink and amber glows.
+/// Ground colour with soft violet, pink and amber glows, fainter in light mode.
 struct GlowBackground: View {
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         ZStack {
             Theme.ground
@@ -28,6 +46,8 @@ struct GlowBackground: View {
             RadialGradient(colors: [Theme.pink.opacity(0.3), .clear], center: UnitPoint(x: 0, y: 0.6), startRadius: 0, endRadius: 360)
             RadialGradient(colors: [Color(hex: 0xF2A65A).opacity(0.16), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 300)
         }
+        .opacity(scheme == .dark ? 1 : 0.45)
+        .background(Theme.ground)
         .ignoresSafeArea()
     }
 }
@@ -88,7 +108,7 @@ struct Chip: View {
             .foregroundStyle(Theme.onAccent)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .background(.white, in: .capsule)
+            .background(Theme.solid, in: .capsule)
     }
 }
 
@@ -165,10 +185,10 @@ struct PillPicker<Value: Hashable>: View {
                     Label(option.title, systemImage: option.icon)
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
-                        .foregroundStyle(selected ? Theme.onAccent : .white.opacity(0.85))
+                        .foregroundStyle(selected ? Theme.onAccent : .primary.opacity(0.85))
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background {
-                            if selected { Capsule().fill(.white).matchedGeometryEffect(id: "selection", in: namespace) }
+                            if selected { Capsule().fill(Theme.solid).matchedGeometryEffect(id: "selection", in: namespace) }
                         }
                         .contentShape(.capsule)
                 }

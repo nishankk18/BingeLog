@@ -106,7 +106,7 @@ struct PrimaryButton: View {
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .tint(.white)
+        .tint(Theme.solid)
         .foregroundStyle(Theme.onAccent)
     }
 }

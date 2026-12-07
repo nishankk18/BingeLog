@@ -82,10 +82,14 @@ struct Library {
 
     func rescheduleAlerts() async {
         let center = UNUserNotificationCenter.current()
-        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
+        // Each kind of alert can be turned off in Settings; both default to on.
+        let wantEpisodes = UserDefaults.standard.object(forKey: "episodeAlerts") as? Bool ?? true
+        let wantMovies = UserDefaults.standard.object(forKey: "movieAlerts") as? Bool ?? true
         center.removeAllPendingNotificationRequests()
-        let episodes = (try? context.fetch(FetchDescriptor<Episode>())) ?? []
-        let movies = (try? context.fetch(FetchDescriptor<Movie>())) ?? []
+        guard wantEpisodes || wantMovies,
+              (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
+        let episodes = wantEpisodes ? (try? context.fetch(FetchDescriptor<Episode>())) ?? [] : []
+        let movies = wantMovies ? (try? context.fetch(FetchDescriptor<Movie>())) ?? [] : []
         var alerts = episodes.toNotify().map {
             (date: notifyDate(for: $0)!, id: "\($0.tmdbID)", title: $0.show?.name ?? "New episode", body: "\($0.code) airs today: \($0.name)")
         }

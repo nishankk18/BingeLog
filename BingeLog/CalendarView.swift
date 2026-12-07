@@ -115,7 +115,7 @@ struct CalendarView: View {
             withAnimation { week = target }
         }
         .labelStyle(.iconOnly)
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
         .glassCircle()
         .disabled(!weeks.contains(target))
     }
@@ -133,7 +133,7 @@ struct CalendarView: View {
                     .font(.subheadline.weight(isToday || isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? Theme.onAccent : .primary)
                     .frame(width: 40, height: 40)
-                    .background(isSelected ? Color.white : isToday ? Theme.dim : .clear, in: .circle)
+                    .background(isSelected ? Theme.solid : isToday ? Theme.dim : .clear, in: .circle)
                     .overlay(Circle().stroke(hasEpisodes ? Theme.accent : Theme.dim, lineWidth: hasEpisodes ? 3 : 2))
             }
             .frame(maxWidth: .infinity, minHeight: 68)

@@ -27,7 +27,7 @@ struct DiscoverView: View {
                                             if showingTrending {
                                                 Text("\(index + 1)")
                                                     .font(.footnote.bold())
-                                                    .foregroundStyle(.white)
+                                                    .foregroundStyle(.primary)
                                                     .padding(.horizontal, 9)
                                                     .padding(.vertical, 4)
                                                     .background(.ultraThinMaterial, in: .capsule)

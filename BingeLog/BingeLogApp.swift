@@ -8,6 +8,7 @@ private let refreshTaskID = "com.bingelog.refresh"
 struct BingeLogApp: App {
     @Environment(\.scenePhase) private var phase
     @State private var tab = AppTab.upNext
+    @AppStorage("appearance") private var appearance = Appearance.dark
     private let container: ModelContainer
 
     init() {
@@ -36,7 +37,7 @@ struct BingeLogApp: App {
             }
             .safeAreaInset(edge: .bottom) { GlassTabBar(selection: $tab) }
             .tint(Theme.accent)
-            .preferredColorScheme(.dark)
+            .preferredColorScheme(appearance.scheme)
             .task { await Library(context: container.mainContext).refreshIfStale() }
         }
         .modelContainer(container)
@@ -98,10 +99,10 @@ struct GlassTabBar: View {
                     Text(tab.rawValue).font(.subheadline.weight(.semibold)).fixedSize()
                 }
             }
-            .foregroundStyle(selected ? Theme.onAccent : .white.opacity(0.85))
+            .foregroundStyle(selected ? Theme.onAccent : .primary.opacity(0.85))
             .padding(.horizontal, 18)
             .frame(minWidth: 52, minHeight: 48)
-            .background(selected ? Color.white : .clear, in: .capsule)
+            .background(selected ? Theme.solid : .clear, in: .capsule)
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)

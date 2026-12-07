@@ -10,6 +10,7 @@ struct ShowDetailView: View {
     @State private var adding = false
     @State private var confirmingRemove = false
     @State private var pickedSeason: Int?
+    @AppStorage("hideSynopses") private var hideSynopses = false
 
     init(ref: ShowRef) {
         self.ref = ref
@@ -100,7 +101,7 @@ struct ShowDetailView: View {
                     Button("Season \(number)") { pickedSeason = number }
                         .buttonStyle(.borderedProminent)
                         .buttonBorderShape(.capsule)
-                        .tint(number == current ? .white : Theme.card)
+                        .tint(number == current ? Theme.solid : Theme.card)
                         .foregroundStyle(number == current ? Theme.onAccent : .primary)
                         .fontWeight(.semibold)
                         .accessibilityAddTraits(number == current ? .isSelected : [])
@@ -144,7 +145,7 @@ struct ShowDetailView: View {
                     Text(isNext ? "Up next\(runtime)" : date + runtime)
                         .font(.caption)
                         .foregroundStyle(isNext ? Theme.accent : .secondary)
-                    if !episode.overview.isEmpty {
+                    if !episode.overview.isEmpty, watched || !hideSynopses {
                         Text(episode.overview)
                             .font(.caption)
                             .foregroundStyle(.secondary)

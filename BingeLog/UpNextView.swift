@@ -32,7 +32,7 @@ struct UpNextView: View {
                                 }
                                 .labelStyle(.iconOnly)
                                 .fontWeight(.bold)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(.primary)
                                 .glassCircle()
                             }
                         }
@@ -108,6 +108,15 @@ struct UpNextView: View {
                 }
             }
             .navigationTitle("Up Next")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        SettingsView()
+                    } label: {
+                        Label("Settings", systemImage: "gearshape.fill")
+                    }
+                }
+            }
             .showDestinations()
         }
     }
@@ -174,9 +183,11 @@ struct UpNextView: View {
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)
             .controlSize(.large)
-            .tint(.white)
+            .tint(Theme.solid)
             .foregroundStyle(Theme.onAccent)
             .padding(16)
         }
+        // The hero sits on a poster under a dark gradient, so it keeps its dark-mode colours.
+        .environment(\.colorScheme, .dark)
     }
 }
