@@ -90,12 +90,24 @@ struct Library {
               (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
         let episodes = wantEpisodes ? (try? context.fetch(FetchDescriptor<Episode>())) ?? [] : []
         let movies = wantMovies ? (try? context.fetch(FetchDescriptor<Movie>())) ?? [] : []
-        var alerts = episodes.toNotify().map {
-            (date: notifyDate(for: $0)!, id: "\($0.tmdbID)", title: $0.show?.name ?? "New episode", body: "\($0.code) airs today: \($0.name)")
+        // `body` takes "today", "tomorrow" or "in 3 days", so one release can give two alerts.
+        var releases = episodes.toNotify().map { episode in
+            (date: notifyDate(for: episode)!, id: "\(episode.tmdbID)", title: episode.show?.name ?? "New episode",
+             body: { (when: String) in "\(episode.code) airs \(when): \(episode.name)" })
         }
         for movie in movies where movie.watchedAt == nil {
-            guard let date = movie.releaseDate?.addingTimeInterval(9 * 3600), date > .now else { continue }
-            alerts.append((date: date, id: "movie-\(movie.id)", title: movie.title, body: "Out today"))
+            guard let date = movie.releaseDate?.addingTimeInterval(alertOffset), date > .now else { continue }
+            releases.append((date: date, id: "movie-\(movie.id)", title: movie.title, body: { "Out \($0)" }))
+        }
+        var alerts = releases.map { (date: $0.date, id: $0.id, title: $0.title, body: $0.body("today")) }
+        // Optional early reminder, set in Settings: the same alert again some days ahead.
+        let lead = UserDefaults.standard.integer(forKey: "alertLeadDays")
+        if lead > 0 {
+            for release in releases {
+                guard let early = Calendar.current.date(byAdding: .day, value: -lead, to: release.date), early > .now else { continue }
+                alerts.append((date: early, id: release.id + "-early", title: release.title,
+                               body: release.body(lead == 1 ? "tomorrow" : "in \(lead) days")))
+            }
         }
         // iOS keeps 64 pending alerts, so only the nearest 60 are scheduled.
         for alert in alerts.sorted(by: { $0.date < $1.date }).prefix(60) {

@@ -26,10 +26,15 @@ extension Sequence where Element == Episode {
     }
 }
 
-// shortcut: TMDB gives a date with no time, so alerts fire at 09:00 local on the air date;
+// shortcut: TMDB gives a date with no time, so alerts fire at one chosen local time on the air date;
 // upgrade if per-network air times are ever needed.
 func notifyDate(for episode: Episode) -> Date? {
-    episode.airDate.map { $0.addingTimeInterval(9 * 3600) }
+    episode.airDate.map { $0.addingTimeInterval(alertOffset) }
+}
+
+/// Time of day alerts fire, as seconds after midnight. Set in Settings; 09:00 unless changed.
+var alertOffset: TimeInterval {
+    Double(UserDefaults.standard.object(forKey: "alertMinutes") as? Int ?? 540) * 60
 }
 
 struct Stats {
