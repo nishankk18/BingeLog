@@ -36,8 +36,14 @@ struct ShowDetailView: View {
                         }
                         quickActions(show)
                     } else {
-                        PrimaryButton(title: adding ? "Adding…" : "Add to my shows", systemImage: "plus") { add() }
-                            .disabled(adding)
+                        HStack(spacing: 12) {
+                            PrimaryButton(title: adding ? "Adding…" : "Add to my shows", systemImage: "plus") { add() }
+                            Button("Watched", systemImage: "checkmark") { add(watched: true) }
+                                .buttonStyle(.bordered)
+                                .controlSize(.large)
+                                .accessibilityLabel("Add with every aired episode watched")
+                        }
+                        .disabled(adding)
                     }
 
                     if let error { Text(error).font(.footnote).foregroundStyle(.red) }
@@ -236,12 +242,16 @@ struct ShowDetailView: View {
         }
     }
 
-    private func add() {
+    private func add(watched: Bool = false) {
         adding = true
         Task {
             let library = Library(context: context)
             do {
                 try await library.sync(showID: ref.id)
+                let id = ref.id // fetched, not `tracked`: the query may not have refreshed yet
+                if watched, let show = try context.fetch(FetchDescriptor<Show>(predicate: #Predicate { $0.id == id })).first {
+                    show.mark(show.episodes, watched: true, backdated: true)
+                }
                 error = nil
                 await library.rescheduleAlerts()
             } catch {
