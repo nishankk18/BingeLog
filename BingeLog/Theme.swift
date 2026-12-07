@@ -9,6 +9,8 @@ enum Theme {
     static let onAccent = Color(hex: 0x1B1320)
     static let violet = Color(hex: 0x9B4DCA)
     static let pink = Color(hex: 0xE46BB3)
+    /// Chart colours, picked to stay readable on the dark ground.
+    static let palette: [Color] = [0xF0A6E8, 0x7FD1FF, 0xFFC56B, 0x7BE3B0, 0xB69CFF, 0xFF8FA3].map { Color(hex: $0) }
 }
 
 extension Color {

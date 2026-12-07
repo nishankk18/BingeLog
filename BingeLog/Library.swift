@@ -43,7 +43,6 @@ struct Library {
         try context.save()
     }
 
-    // shortcut: movies are fetched once and never refreshed, so a changed release date is not picked up.
     func addMovie(_ id: Int, watched: Bool) async throws {
         let details = try await client.movie(id)
         let found = try context.fetch(FetchDescriptor<Movie>(predicate: #Predicate { $0.id == id })).first
@@ -61,6 +60,11 @@ struct Library {
         let shows = (try? context.fetch(FetchDescriptor<Show>())) ?? []
         for show in shows where !["Ended", "Canceled"].contains(show.status) {
             try? await sync(showID: show.id) // one show failing must not stop the rest
+        }
+        // Unreleased watchlist movies are re-fetched because release dates move.
+        let movies = (try? context.fetch(FetchDescriptor<Movie>())) ?? []
+        for movie in movies where movie.watchedAt == nil && (movie.releaseDate ?? .distantFuture) > .now {
+            try? await addMovie(movie.id, watched: false)
         }
         UserDefaults.standard.set(Date.now, forKey: "lastRefresh")
         await rescheduleAlerts()

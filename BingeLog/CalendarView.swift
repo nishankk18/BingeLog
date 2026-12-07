@@ -5,6 +5,7 @@ struct CalendarView: View {
     // shortcut: loads every episode and filters in memory, fine for a personal library;
     // move the date filter into the query if it ever feels slow.
     @Query(sort: \Episode.airDate) private var episodes: [Episode]
+    @Query(filter: #Predicate<Movie> { $0.watchedAt == nil && $0.releaseDate != nil }) private var movies: [Movie]
     @Environment(\.modelContext) private var context
     @State private var week: Int? = 0 // weeks from the one starting today
     @State private var selected: Date?
@@ -16,9 +17,10 @@ struct CalendarView: View {
             let today = calendar.startOfDay(for: .now)
             let byDay = Dictionary(grouping: episodes.filter { $0.airDate != nil && $0.show != nil }) { $0.airDate! }
                 .mapValues(\.ordered)
+            let moviesByDay = Dictionary(grouping: movies) { $0.releaseDate! }
             let start = day(7 * (week ?? 0), from: today)
             let days = (0..<7).map { day($0, from: start) }
-                .filter { byDay[$0] != nil && (selected == nil || $0 == selected) }
+                .filter { (byDay[$0] != nil || moviesByDay[$0] != nil) && (selected == nil || $0 == selected) }
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
@@ -36,7 +38,7 @@ struct CalendarView: View {
                                 HStack(spacing: 6) {
                                     ForEach(0..<7, id: \.self) { offset in
                                         let date = day(7 * index + offset, from: today)
-                                        dayCell(date, isToday: date == today, hasEpisodes: byDay[date] != nil)
+                                        dayCell(date, isToday: date == today, hasEpisodes: byDay[date] != nil || moviesByDay[date] != nil)
                                     }
                                 }
                                 .containerRelativeFrame(.horizontal)
@@ -50,24 +52,35 @@ struct CalendarView: View {
 
                     ForEach(days, id: \.self) { date in
                         SectionLabel(date == today ? "Today" : date.formatted(.dateTime.weekday(.wide).month().day()))
-                        ForEach(byDay[date]!) { episode in
+                        let count = calendar.dateComponents([.day], from: today, to: date).day ?? 0
+                        ForEach(byDay[date] ?? []) { episode in
                             ShowRow(show: episode.show!, episode: episode) {
-                                let count = calendar.dateComponents([.day], from: today, to: date).day ?? 0
-                                if count == 0 {
-                                    Chip("New")
-                                } else {
-                                    Text(count == 1 ? "Tomorrow" : count > 1 ? "in \(count) days"
-                                        : episode.watchedAt != nil ? "Watched" : "Aired")
-                                        .font(.footnote)
-                                        .foregroundStyle(.secondary)
-                                }
+                                when(count, past: episode.watchedAt != nil ? "Watched" : "Aired")
                             }
+                        }
+                        ForEach(moviesByDay[date] ?? []) { movie in
+                            HStack(spacing: 12) {
+                                NavigationLink(value: movie.ref) {
+                                    HStack(spacing: 12) {
+                                        Poster(path: movie.posterPath)
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text(movie.title).font(.headline.weight(.medium))
+                                            Text("Movie release").font(.subheadline).foregroundStyle(.secondary)
+                                        }
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    }
+                                    .contentShape(.rect)
+                                }
+                                .buttonStyle(.plain)
+                                when(count, past: "Released")
+                            }
+                            .card(padding: 12)
                         }
                     }
                     if days.isEmpty {
-                        ContentUnavailableView(selected == nil ? "No episodes this week" : "No episodes on this day",
+                        ContentUnavailableView(selected == nil ? "Nothing this week" : "Nothing on this day",
                                                systemImage: "calendar",
-                                               description: Text("Episodes of your shows appear on the day they air."))
+                                               description: Text("Episodes of your shows and movies on your watchlist appear on the day they come out."))
                             .padding(.top, 24)
                     }
                 }
@@ -84,6 +97,16 @@ struct CalendarView: View {
 
     private func day(_ offset: Int, from date: Date) -> Date {
         Calendar.current.date(byAdding: .day, value: offset, to: date)!
+    }
+
+    @ViewBuilder private func when(_ count: Int, past: String) -> some View {
+        if count == 0 {
+            Chip("New")
+        } else {
+            Text(count == 1 ? "Tomorrow" : count > 1 ? "in \(count) days" : past)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
     }
 
     private func arrow(_ label: String, _ icon: String, by step: Int) -> some View {
@@ -118,7 +141,7 @@ struct CalendarView: View {
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.selection, trigger: isSelected)
-        .accessibilityLabel("\(date.formatted(.dateTime.weekday(.wide).month().day())), \(hasEpisodes ? "has episodes" : "no episodes")")
+        .accessibilityLabel("\(date.formatted(.dateTime.weekday(.wide).month().day())), \(hasEpisodes ? "has releases" : "no releases")")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

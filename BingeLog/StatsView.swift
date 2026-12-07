@@ -33,7 +33,7 @@ struct StatsView: View {
                             SectionLabel("Episodes per month")
                             Chart(stats.byMonth.suffix(6), id: \.month) { item in
                                 BarMark(x: .value("Month", item.month, unit: .month), y: .value("Episodes", item.episodes))
-                                    .foregroundStyle(item.month == stats.thisMonth ? Theme.accent : Theme.dim)
+                                    .foregroundStyle(Theme.palette[Calendar.current.component(.month, from: item.month) % Theme.palette.count].gradient)
                                     .cornerRadius(5)
                             }
                             .chartXAxis { AxisMarks(values: .stride(by: .month)) { AxisValueLabel(format: .dateTime.month(.abbreviated)) } }
@@ -45,9 +45,9 @@ struct StatsView: View {
                     if !stats.byGenre.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             SectionLabel("Hours by genre")
-                            Chart(stats.byGenre.prefix(6), id: \.genre) { item in
+                            Chart(Array(stats.byGenre.prefix(6).enumerated()), id: \.element.genre) { index, item in
                                 BarMark(x: .value("Hours", Double(item.minutes) / 60), y: .value("Genre", item.genre), height: 8)
-                                    .foregroundStyle(Theme.accent)
+                                    .foregroundStyle(Theme.palette[index % Theme.palette.count].gradient)
                                     .cornerRadius(4)
                                     .annotation(position: .trailing) {
                                         Text("\((Double(item.minutes) / 60).formatted(.number.precision(.fractionLength(0...1)))) h")
