@@ -133,12 +133,12 @@ struct StatsView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 90) // clears the floating tab bar
+                .opacity(stats.episodes + stats.movies == 0 ? 0 : 1) // the empty message stands in for all-zero cards
             }
             .background { GlowBackground() }
             .overlay {
                 if stats.episodes + stats.movies == 0 {
                     ContentUnavailableView("No stats yet", systemImage: "chart.bar", description: Text("Mark episodes or movies watched to see your totals."))
-                        .background(Theme.ground)
                 }
             }
             .navigationTitle("Stats")

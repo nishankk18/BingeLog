@@ -74,6 +74,8 @@ struct UpNextView: View {
                         }
                     }
                 }
+                // Full width even when empty, or the scroll view and its background shrink to a strip.
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 20)
             }

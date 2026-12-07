@@ -1,6 +1,6 @@
 name: BingeLog
 options:
-  bundleIdPrefix: com.bingelog
+  bundleIdPrefix: com.bingelogapp
   deploymentTarget:
     iOS: "18.0"
 configFiles:
@@ -27,7 +27,7 @@ targets:
     entitlements:
       path: BingeLog/BingeLog.entitlements
       properties:
-        com.apple.developer.icloud-container-identifiers: [iCloud.com.bingelog.BingeLog]
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.bingelogapp.BingeLog]
         com.apple.developer.icloud-services: [CloudKit]
         aps-environment: development
     settings:
