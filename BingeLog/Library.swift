@@ -46,8 +46,9 @@ struct Library {
     // shortcut: movies are fetched once and never refreshed, so a changed release date is not picked up.
     func addMovie(_ id: Int, watched: Bool) async throws {
         let details = try await client.movie(id)
-        let movie = Movie(id: id, title: details.title)
-        context.insert(movie)
+        let found = try context.fetch(FetchDescriptor<Movie>(predicate: #Predicate { $0.id == id })).first
+        let movie = found ?? Movie(id: id, title: details.title)
+        if found == nil { context.insert(movie) }
         movie.posterPath = details.posterPath
         movie.genres = details.genres.map(\.name)
         movie.runtime = details.runtime

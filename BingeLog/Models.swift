@@ -1,15 +1,20 @@
 import Foundation
 import SwiftData
 
+// iCloud (CloudKit) rules for these models: every property has a default, relationships are
+// optional, and there are no unique constraints. Library looks a record up by id before inserting.
 @Model
 final class Show {
-    @Attribute(.unique) var id: Int
-    var name: String
+    var id: Int = 0
+    var name: String = ""
     var posterPath: String?
     var genres: [String] = []
     var status: String = ""
     var addedAt: Date = Date.now
-    @Relationship(deleteRule: .cascade, inverse: \Episode.show) var episodes: [Episode] = []
+    @Relationship(deleteRule: .cascade, originalName: "episodes", inverse: \Episode.show)
+    var storedEpisodes: [Episode]? = []
+
+    var episodes: [Episode] { storedEpisodes ?? [] }
 
     init(id: Int, name: String) {
         self.id = id
@@ -19,10 +24,10 @@ final class Show {
 
 @Model
 final class Episode {
-    var tmdbID: Int
-    var season: Int
-    var number: Int
-    var name: String
+    var tmdbID: Int = 0
+    var season: Int = 0
+    var number: Int = 0
+    var name: String = ""
     var airDate: Date?
     var runtime: Int?
     var watchedAt: Date?
@@ -43,8 +48,8 @@ final class Episode {
 
 @Model
 final class Movie {
-    @Attribute(.unique) var id: Int
-    var title: String
+    var id: Int = 0
+    var title: String = ""
     var posterPath: String?
     var genres: [String] = []
     var runtime: Int?

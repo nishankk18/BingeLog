@@ -12,10 +12,17 @@ struct BingeLogApp: App {
 
     init() {
         UINavigationBar.appearance().largeTitleTextAttributes = [.font: UIFont.systemFont(ofSize: 36, weight: .regular)]
+        let schema = Schema([Show.self, Episode.self, Movie.self])
         do {
-            container = try ModelContainer(for: Show.self, Episode.self, Movie.self)
+            // Syncs through the iCloud container named in the entitlements.
+            container = try ModelContainer(for: schema, configurations: ModelConfiguration(cloudKitDatabase: .automatic))
         } catch {
-            fatalError("Could not open the library: \(error)")
+            do {
+                // iCloud unavailable for this build: keep working on-device rather than refusing to open.
+                container = try ModelContainer(for: schema, configurations: ModelConfiguration(cloudKitDatabase: .none))
+            } catch {
+                fatalError("Could not open the library: \(error)")
+            }
         }
     }
 

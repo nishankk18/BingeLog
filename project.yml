@@ -22,11 +22,18 @@ targets:
         CFBundleDisplayName: BingeLog
         TMDBToken: $(TMDB_TOKEN)
         UILaunchScreen: {}
-        UIBackgroundModes: [fetch]
+        UIBackgroundModes: [fetch, remote-notification]
         BGTaskSchedulerPermittedIdentifiers: [com.bingelog.refresh]
+    entitlements:
+      path: BingeLog/BingeLog.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.bingelog.BingeLog]
+        com.apple.developer.icloud-services: [CloudKit]
+        aps-environment: development
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
     scheme:
       testTargets: [BingeLogTests]
   BingeLogTests:

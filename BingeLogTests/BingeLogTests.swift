@@ -10,7 +10,7 @@ struct BingeLogTests {
     let day = 86_400.0
 
     init() throws {
-        let config = ModelConfiguration(isStoredInMemoryOnly: true)
+        let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         context = ModelContext(try ModelContainer(for: Show.self, Episode.self, Movie.self, configurations: config))
     }
 
