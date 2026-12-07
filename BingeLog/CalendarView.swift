@@ -6,43 +6,69 @@ struct CalendarView: View {
     // move the date filter into the query if it ever feels slow.
     @Query(sort: \Episode.airDate) private var episodes: [Episode]
     @Environment(\.modelContext) private var context
+    @State private var week: Int? = 0 // weeks from the one starting today
+    @State private var selected: Date?
+    private let weeks = Array(-8...26)
 
     var body: some View {
         NavigationStack {
             let calendar = Calendar.current
             let today = calendar.startOfDay(for: .now)
-            let upcoming = episodes.filter { ($0.airDate ?? .distantPast) >= today && $0.show != nil }
-            let byDay = Dictionary(grouping: upcoming) { $0.airDate! }.mapValues(\.ordered)
-            let days = byDay.keys.sorted()
+            let byDay = Dictionary(grouping: episodes.filter { $0.airDate != nil && $0.show != nil }) { $0.airDate! }
+                .mapValues(\.ordered)
+            let start = day(7 * (week ?? 0), from: today)
+            let days = (0..<7).map { day($0, from: start) }
+                .filter { byDay[$0] != nil && (selected == nil || $0 == selected) }
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    let end = calendar.date(byAdding: .day, value: 6, to: today)!
-                    Text("\(today.formatted(.dateTime.month(.wide).day())) – \(end.formatted(.dateTime.day()))")
-                        .font(.title2.weight(.regular))
-                        .frame(maxWidth: .infinity)
-                    HStack(spacing: 6) {
-                        ForEach(0..<7, id: \.self) { offset in
-                            let day = calendar.date(byAdding: .day, value: offset, to: today)!
-                            weekCell(day, isToday: offset == 0, hasEpisodes: byDay[day] != nil)
-                        }
+                    HStack {
+                        arrow("Previous week", "chevron.left", by: -1)
+                        Text((start..<day(6, from: start)).formatted(.interval.month(.wide).day()))
+                            .font(.title2.weight(.regular))
+                            .frame(maxWidth: .infinity)
+                        arrow("Next week", "chevron.right", by: 1)
                     }
-                    ForEach(days, id: \.self) { day in
-                        let isToday = day == today
-                        SectionLabel(isToday ? "Today" : day.formatted(.dateTime.weekday(.wide).month().day()),
-                                     color: isToday ? .primary : .secondary)
-                        ForEach(byDay[day]!) { episode in
+
+                    ScrollView(.horizontal) {
+                        LazyHStack(spacing: 0) {
+                            ForEach(weeks, id: \.self) { index in
+                                HStack(spacing: 6) {
+                                    ForEach(0..<7, id: \.self) { offset in
+                                        let date = day(7 * index + offset, from: today)
+                                        dayCell(date, isToday: date == today, hasEpisodes: byDay[date] != nil)
+                                    }
+                                }
+                                .containerRelativeFrame(.horizontal)
+                            }
+                        }
+                        .scrollTargetLayout()
+                    }
+                    .scrollTargetBehavior(.paging)
+                    .scrollPosition(id: $week)
+                    .scrollIndicators(.hidden)
+
+                    ForEach(days, id: \.self) { date in
+                        SectionLabel(date == today ? "Today" : date.formatted(.dateTime.weekday(.wide).month().day()))
+                        ForEach(byDay[date]!) { episode in
                             ShowRow(show: episode.show!, episode: episode) {
-                                if isToday {
+                                let count = calendar.dateComponents([.day], from: today, to: date).day ?? 0
+                                if count == 0 {
                                     Chip("New")
                                 } else {
-                                    let count = calendar.dateComponents([.day], from: today, to: day).day ?? 0
-                                    Text(count == 1 ? "Tomorrow" : "in \(count) days")
+                                    Text(count == 1 ? "Tomorrow" : count > 1 ? "in \(count) days"
+                                        : episode.watchedAt != nil ? "Watched" : "Aired")
                                         .font(.footnote)
                                         .foregroundStyle(.secondary)
                                 }
                             }
                         }
+                    }
+                    if days.isEmpty {
+                        ContentUnavailableView(selected == nil ? "No episodes this week" : "No episodes on this day",
+                                               systemImage: "calendar",
+                                               description: Text("Episodes of your shows appear on the day they air."))
+                            .padding(.top, 24)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -50,31 +76,49 @@ struct CalendarView: View {
             }
             .background { GlowBackground() }
             .refreshable { await Library(context: context).refreshAll() }
-            .overlay(alignment: .center) {
-                if days.isEmpty {
-                    ContentUnavailableView("Nothing scheduled", systemImage: "calendar", description: Text("Upcoming episodes of your shows appear here."))
-                        .padding(.top, 80)
-                }
-            }
+            .onChange(of: week) { selected = nil }
             .navigationTitle("Calendar")
             .showDestinations()
         }
     }
 
-    private func weekCell(_ day: Date, isToday: Bool, hasEpisodes: Bool) -> some View {
-        VStack(spacing: 8) {
-            Text(day.formatted(.dateTime.weekday(.abbreviated)))
-                .font(.caption)
-                .foregroundStyle(isToday ? .primary : .secondary)
-            Text(day.formatted(.dateTime.day()))
-                .font(.subheadline.weight(isToday ? .semibold : .regular))
-                .foregroundStyle(isToday ? Theme.onAccent : .primary)
-                .frame(width: 40, height: 40)
-                .background(isToday ? Color.white : .clear, in: .circle)
-                .overlay(Circle().stroke(hasEpisodes ? Theme.accent : Theme.dim, lineWidth: hasEpisodes ? 3 : 2))
+    private func day(_ offset: Int, from date: Date) -> Date {
+        Calendar.current.date(byAdding: .day, value: offset, to: date)!
+    }
+
+    private func arrow(_ label: String, _ icon: String, by step: Int) -> some View {
+        let target = (week ?? 0) + step
+        return Button(label, systemImage: icon) {
+            withAnimation { week = target }
         }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(day.formatted(.dateTime.weekday(.wide).day())), \(hasEpisodes ? "has episodes" : "no episodes")")
+        .labelStyle(.iconOnly)
+        .foregroundStyle(.white)
+        .glassCircle()
+        .disabled(!weeks.contains(target))
+    }
+
+    private func dayCell(_ date: Date, isToday: Bool, hasEpisodes: Bool) -> some View {
+        let isSelected = date == selected
+        return Button {
+            withAnimation(.snappy) { selected = isSelected ? nil : date }
+        } label: {
+            VStack(spacing: 8) {
+                Text(isToday ? "Today" : date.formatted(.dateTime.weekday(.abbreviated)))
+                    .font(.caption)
+                    .foregroundStyle(isToday || isSelected ? .primary : .secondary)
+                Text(date.formatted(.dateTime.day()))
+                    .font(.subheadline.weight(isToday || isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? Theme.onAccent : .primary)
+                    .frame(width: 40, height: 40)
+                    .background(isSelected ? Color.white : isToday ? Theme.dim : .clear, in: .circle)
+                    .overlay(Circle().stroke(hasEpisodes ? Theme.accent : Theme.dim, lineWidth: hasEpisodes ? 3 : 2))
+            }
+            .frame(maxWidth: .infinity, minHeight: 68)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: isSelected)
+        .accessibilityLabel("\(date.formatted(.dateTime.weekday(.wide).month().day())), \(hasEpisodes ? "has episodes" : "no episodes")")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

@@ -15,10 +15,8 @@ struct DiscoverView: View {
             let trackedIDs = Set(kind == .movies ? movies.map(\.id) : tracked.map(\.id))
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Picker("Category", selection: $kind) {
-                        ForEach(MediaKind.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
+                    PillPicker(options: [(.tv, "TV Shows", "tv"), (.anime, "Anime", "sparkles"), (.movies, "Movies", "film")],
+                               selection: $kind)
                     SectionLabel(!showingTrending ? "Results" : kind == .anime ? "Popular anime" : "Trending this week")
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 3), spacing: 14) {
                         ForEach(Array(shows.enumerated()), id: \.element.id) { index, show in

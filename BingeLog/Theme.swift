@@ -146,3 +146,37 @@ struct ShowRow<Trailing: View>: View {
         .card(padding: 12)
     }
 }
+
+/// Glass segmented control: the selected option is a white capsule that slides between segments.
+struct PillPicker<Value: Hashable>: View {
+    let options: [(value: Value, title: String, icon: String)]
+    @Binding var selection: Value
+    @Namespace private var namespace
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(options, id: \.value) { option in
+                let selected = option.value == selection
+                Button {
+                    withAnimation(.snappy) { selection = option.value }
+                } label: {
+                    Label(option.title, systemImage: option.icon)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                        .foregroundStyle(selected ? Theme.onAccent : .white.opacity(0.85))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background {
+                            if selected { Capsule().fill(.white).matchedGeometryEffect(id: "selection", in: namespace) }
+                        }
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(5)
+        .background(Theme.card, in: .capsule)
+        .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+}

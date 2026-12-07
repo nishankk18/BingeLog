@@ -25,22 +25,16 @@ struct ShowDetailView: View {
                              title: ref.name, subtitle: subtitle(show))
 
                 Group {
-                    HStack(spacing: 12) {
-                        if let show {
-                            VStack(alignment: .leading, spacing: 6) {
-                                ProgressView(value: Double(show.watchedCount), total: Double(max(show.episodes.count, 1)))
-                                Text("\(show.watchedCount) of \(show.episodes.count) watched · \(show.minutesLeft / 60) h left")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Button("In my shows", systemImage: "checkmark") { confirmingRemove = true }
-                                .buttonStyle(.bordered)
-                                .tint(.primary)
-                                .accessibilityHint("Removes the show")
-                        } else {
-                            PrimaryButton(title: adding ? "Adding…" : "Add to my shows", systemImage: "plus") { add() }
-                                .disabled(adding)
+                    if let show {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ProgressView(value: Double(show.watchedCount), total: Double(max(show.episodes.count, 1)))
+                            Text("\(show.watchedCount) of \(show.episodes.count) watched · \(show.minutesLeft / 60) h left")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
+                    } else {
+                        PrimaryButton(title: adding ? "Adding…" : "Add to my shows", systemImage: "plus") { add() }
+                            .disabled(adding)
                     }
 
                     if let error { Text(error).font(.footnote).foregroundStyle(.red) }
@@ -61,6 +55,14 @@ struct ShowDetailView: View {
         .ignoresSafeArea(edges: .top)
         .background { GlowBackground() }
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if show != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("In my shows", systemImage: "bookmark.fill") { confirmingRemove = true }
+                        .accessibilityHint("Removes the show")
+                }
+            }
+        }
         .confirmationDialog("Remove \(ref.name)? Its watch history will be deleted.", isPresented: $confirmingRemove, titleVisibility: .visible) {
             Button("Remove", role: .destructive) {
                 if let show { context.delete(show) }

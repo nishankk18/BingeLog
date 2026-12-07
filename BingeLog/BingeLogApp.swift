@@ -7,6 +7,7 @@ private let refreshTaskID = "com.bingelog.refresh"
 @main
 struct BingeLogApp: App {
     @Environment(\.scenePhase) private var phase
+    @State private var tab = AppTab.upNext
     private let container: ModelContainer
 
     init() {
@@ -20,12 +21,13 @@ struct BingeLogApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TabView {
-                Tab("Up Next", systemImage: "play.circle") { UpNextView() }
-                Tab("Calendar", systemImage: "calendar") { CalendarView() }
-                Tab("Discover", systemImage: "magnifyingglass") { DiscoverView() }
-                Tab("Stats", systemImage: "chart.bar") { StatsView() }
+            TabView(selection: $tab) {
+                Tab(value: AppTab.upNext) { UpNextView().toolbar(.hidden, for: .tabBar) }
+                Tab(value: AppTab.calendar) { CalendarView().toolbar(.hidden, for: .tabBar) }
+                Tab(value: AppTab.stats) { StatsView().toolbar(.hidden, for: .tabBar) }
+                Tab(value: AppTab.discover) { DiscoverView().toolbar(.hidden, for: .tabBar) }
             }
+            .safeAreaInset(edge: .bottom) { GlassTabBar(selection: $tab) }
             .tint(Theme.accent)
             .preferredColorScheme(.dark)
             .task { await Library(context: container.mainContext).refreshIfStale() }
@@ -40,5 +42,63 @@ struct BingeLogApp: App {
         .backgroundTask(.appRefresh(refreshTaskID)) { [container] in
             await Library.refresh(in: container)
         }
+    }
+}
+
+enum AppTab: String, CaseIterable {
+    case upNext = "Up Next", calendar = "Calendar", stats = "Stats", discover = "Discover"
+
+    var icon: String {
+        switch self {
+        case .upNext: "play"
+        case .calendar: "calendar"
+        case .stats: "chart.bar"
+        case .discover: "magnifyingglass"
+        }
+    }
+}
+
+/// Floating glass pill of icon tabs, with search as its own round button.
+struct GlassTabBar: View {
+    @Binding var selection: AppTab
+
+    var body: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 4) {
+                ForEach([AppTab.upNext, .calendar, .stats], id: \.self) { button($0) }
+            }
+            .padding(6)
+            .background(.ultraThinMaterial, in: .capsule)
+            .overlay(Capsule().stroke(Theme.dim, lineWidth: 1))
+
+            button(.discover)
+                .padding(6)
+                .background(.ultraThinMaterial, in: .circle)
+                .overlay(Circle().stroke(Theme.dim, lineWidth: 1))
+        }
+        .padding(.bottom, 4)
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+
+    private func button(_ tab: AppTab) -> some View {
+        let selected = selection == tab
+        return Button {
+            withAnimation(.snappy) { selection = tab }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: tab.icon).symbolVariant(.fill).font(.system(size: 19, weight: .semibold))
+                if selected, tab != .discover {
+                    Text(tab.rawValue).font(.subheadline.weight(.semibold)).fixedSize()
+                }
+            }
+            .foregroundStyle(selected ? Theme.onAccent : .white.opacity(0.85))
+            .padding(.horizontal, 18)
+            .frame(minWidth: 52, minHeight: 48)
+            .background(selected ? Color.white : .clear, in: .capsule)
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(tab.rawValue)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
