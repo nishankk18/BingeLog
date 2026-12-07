@@ -54,7 +54,7 @@ struct Stats {
         var showIDs = Set<Int>()
         for episode in all {
             guard let watchedAt = episode.watchedAt else { continue }
-            let runtime = episode.runtime ?? 0
+            let runtime = (episode.runtime ?? 0) * (1 + episode.rewatches) // rewatches count towards time
             minutes += runtime
             episodes += 1
             if let show = episode.show {

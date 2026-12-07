@@ -123,13 +123,23 @@ struct Library {
 }
 
 extension Show {
-    func mark(_ list: some Sequence<Episode>, watched: Bool) {
+    /// `backdated` records each episode's air date instead of now, so catching up on old seasons
+    /// in one go does not land in this month's stats.
+    func mark(_ list: some Sequence<Episode>, watched: Bool, backdated: Bool = false) {
         for episode in list where (episode.watchedAt != nil) != watched && (!watched || episode.hasAired) {
-            episode.watchedAt = watched ? .now : nil
+            episode.watchedAt = watched ? (backdated ? episode.airDate ?? .now : .now) : nil
+            if !watched { episode.rewatches = 0 }
         }
     }
 
     func markThroughWatched(_ episode: Episode) {
-        mark(episodes.filter { ($0.season, $0.number) <= (episode.season, episode.number) }, watched: true)
+        mark(episodes.filter { ($0.season, $0.number) <= (episode.season, episode.number) }, watched: true, backdated: true)
+    }
+
+    /// Adds (or with -1 removes) one full rewatch of the watched episodes in `list`.
+    func rewatch(_ list: some Sequence<Episode>, by step: Int = 1) {
+        for episode in list where episode.watchedAt != nil {
+            episode.rewatches = max(0, episode.rewatches + step)
+        }
     }
 }

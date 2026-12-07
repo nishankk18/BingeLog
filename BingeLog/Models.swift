@@ -32,6 +32,8 @@ final class Episode {
     var airDate: Date?
     var runtime: Int?
     var watchedAt: Date?
+    /// Extra full viewings after the first.
+    var rewatches: Int = 0
     var show: Show?
 
     init(tmdbID: Int, season: Int = 0, number: Int = 0, name: String = "", airDate: Date? = nil, runtime: Int? = nil) {

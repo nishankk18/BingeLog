@@ -63,6 +63,28 @@ struct BingeLogTests {
         #expect(aired.watchedAt == nil)
     }
 
+    @Test func rewatchesCountTowardsTimeAndClearOnUnmark() {
+        let show = Show(id: 3, name: "C")
+        context.insert(show)
+        // Aired relative to the real clock, which is what marking checks.
+        let seen = Episode(tmdbID: 31, season: 1, number: 1, airDate: .now.addingTimeInterval(-3 * day), runtime: 40)
+        let unseen = Episode(tmdbID: 32, season: 1, number: 2, airDate: .now.addingTimeInterval(-2 * day), runtime: 40)
+        for episode in [seen, unseen] {
+            context.insert(episode)
+            episode.show = show
+        }
+        show.mark([seen], watched: true, backdated: true)
+        #expect(seen.watchedAt == seen.airDate) // catching up records the air date, not today
+        show.rewatch(show.episodes)
+        show.rewatch(show.episodes)
+        #expect((seen.rewatches, unseen.rewatches) == (2, 0)) // only watched episodes can be rewatched
+        #expect(Stats(episodes: [seen, unseen]).minutes == 120)
+        show.rewatch(show.episodes, by: -1)
+        #expect(seen.rewatches == 1)
+        show.mark([seen], watched: false)
+        #expect(seen.rewatches == 0)
+    }
+
     @Test func statsTotals() {
         let drama = Show(id: 1, name: "A"), comedy = Show(id: 2, name: "B")
         context.insert(drama)
