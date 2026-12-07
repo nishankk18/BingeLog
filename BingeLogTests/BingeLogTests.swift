@@ -116,6 +116,8 @@ struct BingeLogTests {
         #expect(withMovies.movies == 1)
         #expect(withMovies.minutesThisMonth == 230)
         #expect(withMovies.byGenre.map(\.genre) == ["Comedy", "Crime", "Drama"])
+        seen.rewatches = 2
+        #expect(Stats(episodes: watched, movies: [seen, unseen], now: now).minutes == 430) // 130 + 3 viewings of 100
         #expect(drama.watchedCount == 2)
         #expect(comedy.minutesLeft == 99)
     }

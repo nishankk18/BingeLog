@@ -24,13 +24,29 @@ struct MovieDetailView: View {
                              title: ref.name, subtitle: subtitle(movie))
                 Group {
                     if let movie {
-                        HStack(spacing: 12) {
+                        HStack(spacing: 8) {
                             if let watchedAt = movie.watchedAt {
-                                Button("Watched \(watchedAt.formatted(date: .abbreviated, time: .omitted))", systemImage: "checkmark.circle.fill") {
+                                // Short date so the three buttons fit on one line: "Dec 7" this year, "Mar 2024" otherwise.
+                                let thisYear = Calendar.current.isDate(watchedAt, equalTo: .now, toGranularity: .year)
+                                Button("Watched \(watchedAt.formatted(thisYear ? .dateTime.month().day() : .dateTime.month().year()))", systemImage: "checkmark.circle.fill") {
                                     movie.watchedAt = nil
+                                    movie.rewatches = 0
                                 }
                                 .buttonStyle(.bordered)
+                                .fixedSize() // the date always shows in full; the other buttons give way
                                 .accessibilityHint("Marks the movie as not watched")
+                                Button(movie.rewatches > 0 ? "×\(movie.rewatches + 1)" : "Rewatch", systemImage: "repeat") {
+                                    movie.rewatches += 1
+                                }
+                                .buttonStyle(.bordered)
+                                .lineLimit(1)
+                                .accessibilityLabel("Rewatched")
+                                .accessibilityValue("Watched \(movie.rewatches + 1) times")
+                                .contextMenu {
+                                    if movie.rewatches > 0 {
+                                        Button("Undo one rewatch", systemImage: "arrow.uturn.backward") { movie.rewatches -= 1 }
+                                    }
+                                }
                             } else {
                                 PrimaryButton(title: "Mark watched", systemImage: "checkmark") { movie.watchedAt = .now }
                             }
@@ -39,6 +55,7 @@ struct MovieDetailView: View {
                                 .labelStyle(.iconOnly)
                         }
                         .sensoryFeedback(.success, trigger: movie.watchedAt != nil)
+                        .sensoryFeedback(.selection, trigger: movie.rewatches)
                     } else {
                         HStack(spacing: 12) {
                             PrimaryButton(title: adding ? "Adding…" : "Add to watchlist", systemImage: "plus") { add(watched: false) }

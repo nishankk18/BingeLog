@@ -100,8 +100,9 @@ struct GlassTabBar: View {
                 }
             }
             .foregroundStyle(selected ? Theme.onAccent : .primary.opacity(0.85))
-            .padding(.horizontal, 18)
-            .frame(minWidth: 52, minHeight: 48)
+            // Search is a true circle; the other tabs are pills that grow with their label.
+            .padding(.horizontal, tab == .discover ? 0 : 18)
+            .frame(minWidth: tab == .discover ? 48 : 52, minHeight: 48)
             .background(selected ? Theme.solid : .clear, in: .capsule)
             .contentShape(.capsule)
         }

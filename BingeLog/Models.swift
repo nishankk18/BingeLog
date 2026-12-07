@@ -59,6 +59,8 @@ final class Movie {
     var releaseDate: Date?
     var addedAt: Date = Date.now
     var watchedAt: Date?
+    /// Extra viewings after the first.
+    var rewatches: Int = 0
 
     init(id: Int, title: String) {
         self.id = id

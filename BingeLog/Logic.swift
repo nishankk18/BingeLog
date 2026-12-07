@@ -67,7 +67,7 @@ struct Stats {
         }
         for movie in films {
             guard let watchedAt = movie.watchedAt else { continue }
-            let runtime = movie.runtime ?? 0
+            let runtime = (movie.runtime ?? 0) * (1 + movie.rewatches)
             minutes += runtime
             movies += 1
             for genre in movie.genres { genres[genre, default: 0] += runtime }
