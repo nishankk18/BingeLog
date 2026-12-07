@@ -69,6 +69,10 @@ struct MovieDetailView: View {
                 if let movie { context.delete(movie) }
             }
         }
+        // Adding, removing or marking a movie changes which release alerts are due.
+        .onChange(of: [movie != nil, movie?.watchedAt != nil]) {
+            Task { await Library(context: context).rescheduleAlerts() }
+        }
         .task {
             do { details = try await TMDBClient().movie(ref.id) } catch { self.error = error.localizedDescription }
         }

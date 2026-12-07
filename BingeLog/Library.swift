@@ -84,14 +84,23 @@ struct Library {
         guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
         center.removeAllPendingNotificationRequests()
         let episodes = (try? context.fetch(FetchDescriptor<Episode>())) ?? []
-        for episode in episodes.toNotify() {
+        let movies = (try? context.fetch(FetchDescriptor<Movie>())) ?? []
+        var alerts = episodes.toNotify().map {
+            (date: notifyDate(for: $0)!, id: "\($0.tmdbID)", title: $0.show?.name ?? "New episode", body: "\($0.code) airs today: \($0.name)")
+        }
+        for movie in movies where movie.watchedAt == nil {
+            guard let date = movie.releaseDate?.addingTimeInterval(9 * 3600), date > .now else { continue }
+            alerts.append((date: date, id: "movie-\(movie.id)", title: movie.title, body: "Out today"))
+        }
+        // iOS keeps 64 pending alerts, so only the nearest 60 are scheduled.
+        for alert in alerts.sorted(by: { $0.date < $1.date }).prefix(60) {
             let content = UNMutableNotificationContent()
-            content.title = episode.show?.name ?? "New episode"
-            content.body = "\(episode.code) airs today: \(episode.name)"
+            content.title = alert.title
+            content.body = alert.body
             content.sound = .default
-            let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: notifyDate(for: episode)!)
+            let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: alert.date)
             let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
-            try? await center.add(UNNotificationRequest(identifier: "\(episode.tmdbID)", content: content, trigger: trigger))
+            try? await center.add(UNNotificationRequest(identifier: alert.id, content: content, trigger: trigger))
         }
     }
 }
