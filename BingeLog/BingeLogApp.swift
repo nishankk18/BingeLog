@@ -10,8 +10,9 @@ struct BingeLogApp: App {
     private let container: ModelContainer
 
     init() {
+        UINavigationBar.appearance().largeTitleTextAttributes = [.font: UIFont.systemFont(ofSize: 36, weight: .regular)]
         do {
-            container = try ModelContainer(for: Show.self, Episode.self)
+            container = try ModelContainer(for: Show.self, Episode.self, Movie.self)
         } catch {
             fatalError("Could not open the library: \(error)")
         }

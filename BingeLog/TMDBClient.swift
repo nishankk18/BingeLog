@@ -17,13 +17,36 @@ struct Page<T: Decodable>: Decodable {
     let results: [T]
 }
 
+enum MediaKind: String, CaseIterable, Identifiable {
+    case tv = "TV Shows", anime = "Anime", movies = "Movies"
+    var id: Self { self }
+}
+
+/// A show or a movie in a list. Movies call the same fields `title` and `release_date`.
 struct ShowSummary: Decodable, Identifiable {
     let id: Int
     let name: String
     let posterPath: String?
     let firstAirDate: String?
+    let genreIds: [Int]?
+    let originalLanguage: String?
 
-    var ref: ShowRef { ShowRef(id: id, name: name) }
+    enum CodingKeys: String, CodingKey {
+        case id, name, title, posterPath, firstAirDate, releaseDate, genreIds, originalLanguage
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(Int.self, forKey: .id)
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? c.decode(String.self, forKey: .title)
+        posterPath = try c.decodeIfPresent(String.self, forKey: .posterPath)
+        firstAirDate = try c.decodeIfPresent(String.self, forKey: .firstAirDate) ?? c.decodeIfPresent(String.self, forKey: .releaseDate)
+        genreIds = try c.decodeIfPresent([Int].self, forKey: .genreIds)
+        originalLanguage = try c.decodeIfPresent(String.self, forKey: .originalLanguage)
+    }
+
+    // TMDB has no anime type: it is Japanese-language animation (genre 16).
+    var isAnime: Bool { genreIds?.contains(16) == true && originalLanguage == "ja" }
 }
 
 struct ShowDetails: Decodable {
@@ -53,6 +76,28 @@ struct ShowDetails: Decodable {
     }
 
     func streaming(in region: String) -> [Provider] {
+        watchProviders?.results[region]?.flatrate ?? []
+    }
+}
+
+struct MovieDetails: Decodable {
+    let id: Int
+    let title: String
+    let posterPath: String?
+    let backdropPath: String?
+    let overview: String?
+    let releaseDate: String?
+    let runtime: Int?
+    let genres: [ShowDetails.Genre]
+    let watchProviders: ShowDetails.Providers?
+    let recommendations: Page<ShowSummary>?
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, posterPath, backdropPath, overview, releaseDate, runtime, genres, recommendations
+        case watchProviders = "watch/providers"
+    }
+
+    func streaming(in region: String) -> [ShowDetails.Provider] {
         watchProviders?.results[region]?.flatrate ?? []
     }
 }
@@ -99,12 +144,23 @@ struct TMDBClient {
         return try Self.decoder.decode(T.self, from: data)
     }
 
-    func search(_ text: String) async throws -> [ShowSummary] {
-        try await (get("search/tv", ["query": text]) as Page<ShowSummary>).results
+    /// Trending (or popular anime) when `text` is empty, otherwise search results.
+    func browse(_ kind: MediaKind, _ text: String) async throws -> [ShowSummary] {
+        let page: Page<ShowSummary>
+        switch (kind, text.isEmpty) {
+        case (.tv, true): page = try await get("trending/tv/week")
+        case (.movies, true): page = try await get("trending/movie/week")
+        case (.anime, true):
+            page = try await get("discover/tv", ["with_genres": "16", "with_original_language": "ja", "sort_by": "popularity.desc"])
+        case (.movies, false): page = try await get("search/movie", ["query": text])
+        case (.tv, false): page = try await get("search/tv", ["query": text])
+        case (.anime, false): return try await (get("search/tv", ["query": text]) as Page<ShowSummary>).results.filter(\.isAnime)
+        }
+        return page.results
     }
 
-    func trending() async throws -> [ShowSummary] {
-        try await (get("trending/tv/week") as Page<ShowSummary>).results
+    func movie(_ id: Int) async throws -> MovieDetails {
+        try await get("movie/\(id)", ["append_to_response": "watch/providers,recommendations"])
     }
 
     func details(_ id: Int) async throws -> ShowDetails {

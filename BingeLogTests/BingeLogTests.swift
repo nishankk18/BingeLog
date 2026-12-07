@@ -11,7 +11,7 @@ struct BingeLogTests {
 
     init() throws {
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
-        context = ModelContext(try ModelContainer(for: Show.self, Episode.self, configurations: config))
+        context = ModelContext(try ModelContainer(for: Show.self, Episode.self, Movie.self, configurations: config))
     }
 
     private func episode(_ season: Int, _ number: Int, airs offset: Double, runtime: Int? = nil, in show: Show? = nil) -> Episode {
@@ -32,6 +32,7 @@ struct BingeLogTests {
         #expect(all.next(now: now) === tenth) // 10 sorts after 2, not as text
         tenth.watchedAt = now
         #expect(all.next(now: now) == nil) // the only one left has not aired
+        #expect(all.upcoming(now: now) === future)
     }
 
     @Test func alertsAreFutureUnwatchedSoonestFirstAndCapped() {
@@ -44,6 +45,22 @@ struct BingeLogTests {
         #expect(picked.count == 60)
         #expect(picked.first === future.last) // airs soonest
         #expect(!picked.contains { $0 === past || $0 === watched || $0 === unknown })
+    }
+
+    @Test func unairedEpisodesCannotBeMarkedWatched() {
+        let show = Show(id: 3, name: "C")
+        context.insert(show)
+        let aired = Episode(tmdbID: 1, season: 1, number: 1, airDate: .now.addingTimeInterval(-day))
+        let unaired = Episode(tmdbID: 2, season: 1, number: 2, airDate: .now.addingTimeInterval(day))
+        for episode in [aired, unaired] {
+            context.insert(episode)
+            episode.show = show
+        }
+        show.markThroughWatched(unaired)
+        #expect(aired.watchedAt != nil)
+        #expect(unaired.watchedAt == nil)
+        show.mark(show.episodes, watched: false)
+        #expect(aired.watchedAt == nil)
     }
 
     @Test func statsTotals() {
@@ -66,6 +83,17 @@ struct BingeLogTests {
         #expect(stats.byMonth.map(\.episodes) == [4])
         #expect(stats.minutesThisMonth == 130)
         #expect(Stats(episodes: watched, now: now.addingTimeInterval(40 * day)).minutesThisMonth == 0)
+        let seen = Movie(id: 1, title: "M"), unseen = Movie(id: 2, title: "N")
+        [seen, unseen].forEach(context.insert)
+        seen.runtime = 100
+        seen.genres = ["Comedy"]
+        seen.watchedAt = now
+        unseen.runtime = 500
+        let withMovies = Stats(episodes: watched, movies: [seen, unseen], now: now)
+        #expect(withMovies.minutes == 230)
+        #expect(withMovies.movies == 1)
+        #expect(withMovies.minutesThisMonth == 230)
+        #expect(withMovies.byGenre.map(\.genre) == ["Comedy", "Crime", "Drama"])
         #expect(drama.watchedCount == 2)
         #expect(comedy.minutesLeft == 99)
     }
@@ -83,6 +111,15 @@ struct BingeLogTests {
         #expect(details.streaming(in: "GB").isEmpty)
         #expect(details.streaming(in: "FR").isEmpty)
         #expect(details.recommendations?.results.first?.name == "Other")
+
+        let lists = """
+        {"results": [{"id": 1, "title": "Film", "release_date": "2021-05-06", "poster_path": null, "genre_ids": [16], "original_language": "en"},
+                     {"id": 2, "name": "Anime", "first_air_date": "2019-04-06", "genre_ids": [16, 10759], "original_language": "ja"}]}
+        """
+        let items = try TMDBClient.decoder.decode(Page<ShowSummary>.self, from: Data(lists.utf8)).results
+        #expect(items.map(\.name) == ["Film", "Anime"])
+        #expect(items.map(\.firstAirDate) == ["2021-05-06", "2019-04-06"])
+        #expect(items.map(\.isAnime) == [false, true])
 
         let season = """
         {"episodes": [{"id": 1, "name": "Pilot", "season_number": 1, "episode_number": 1, "air_date": "2024-03-05", "runtime": 45},

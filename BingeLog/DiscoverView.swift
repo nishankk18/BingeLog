@@ -1,6 +1,10 @@
+import SwiftData
 import SwiftUI
 
 struct DiscoverView: View {
+    @Query private var tracked: [Show]
+    @Query private var movies: [Movie]
+    @State private var kind = MediaKind.tv
     @State private var query = ""
     @State private var shows: [ShowSummary] = []
     @State private var showingTrending = true
@@ -8,24 +12,38 @@ struct DiscoverView: View {
 
     var body: some View {
         NavigationStack {
+            let trackedIDs = Set(kind == .movies ? movies.map(\.id) : tracked.map(\.id))
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    SectionLabel(showingTrending ? "Trending this week" : "Results")
+                    Picker("Category", selection: $kind) {
+                        ForEach(MediaKind.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    SectionLabel(!showingTrending ? "Results" : kind == .anime ? "Popular anime" : "Trending this week")
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 3), spacing: 14) {
                         ForEach(Array(shows.enumerated()), id: \.element.id) { index, show in
-                            NavigationLink(value: show.ref) {
+                            NavigationLink(value: ShowRef(id: show.id, name: show.name, isMovie: kind == .movies)) {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Poster(path: show.posterPath, width: nil, radius: 14)
+                                    Poster(path: show.posterPath, width: nil, radius: 20)
                                         .overlay(alignment: .topLeading) {
                                             if showingTrending {
                                                 Text("\(index + 1)")
                                                     .font(.footnote.bold())
-                                                    .foregroundStyle(Theme.accent)
-                                                    .padding(.horizontal, 8)
+                                                    .foregroundStyle(.white)
+                                                    .padding(.horizontal, 9)
                                                     .padding(.vertical, 4)
-                                                    .background(Theme.ground, in: .capsule)
+                                                    .background(.ultraThinMaterial, in: .capsule)
                                                     .padding(8)
                                                     .accessibilityHidden(true)
+                                            }
+                                        }
+                                        .overlay(alignment: .bottomTrailing) {
+                                            if trackedIDs.contains(show.id) {
+                                                Image(systemName: "checkmark.circle.fill")
+                                                    .font(.title3)
+                                                    .foregroundStyle(Theme.onAccent, Theme.accent)
+                                                    .padding(8)
+                                                    .accessibilityLabel("Already added")
                                             }
                                         }
                                     Text(show.name).font(.footnote.weight(.semibold)).lineLimit(1)
@@ -42,7 +60,7 @@ struct DiscoverView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 20)
             }
-            .background(Theme.ground)
+            .background { GlowBackground() }
             .overlay {
                 if let error {
                     ContentUnavailableView("Can't load shows", systemImage: "wifi.exclamationmark", description: Text(error))
@@ -51,12 +69,13 @@ struct DiscoverView: View {
                 }
             }
             .navigationTitle("Discover")
-            .searchable(text: $query, prompt: "Search shows")
-            .task(id: query) {
+            .searchable(text: $query, prompt: kind == .tv ? "Search TV shows" : kind == .anime ? "Search anime" : "Search movies")
+            .onChange(of: kind) { shows = [] } // old results belong to the other category
+            .task(id: "\(kind.rawValue) \(query)") {
                 do {
                     let text = query.trimmingCharacters(in: .whitespaces)
                     if !text.isEmpty { try await Task.sleep(for: .milliseconds(350)) } // wait for typing to pause
-                    shows = try await text.isEmpty ? TMDBClient().trending() : TMDBClient().search(text)
+                    shows = try await TMDBClient().browse(kind, text)
                     showingTrending = text.isEmpty
                     error = nil
                 } catch is CancellationError {

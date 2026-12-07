@@ -43,6 +43,19 @@ struct Library {
         try context.save()
     }
 
+    // shortcut: movies are fetched once and never refreshed, so a changed release date is not picked up.
+    func addMovie(_ id: Int, watched: Bool) async throws {
+        let details = try await client.movie(id)
+        let movie = Movie(id: id, title: details.title)
+        context.insert(movie)
+        movie.posterPath = details.posterPath
+        movie.genres = details.genres.map(\.name)
+        movie.runtime = details.runtime
+        movie.releaseDate = TMDBClient.day(details.releaseDate)
+        if watched { movie.watchedAt = .now }
+        try context.save()
+    }
+
     func refreshAll() async {
         let shows = (try? context.fetch(FetchDescriptor<Show>())) ?? []
         for show in shows where !["Ended", "Canceled"].contains(show.status) {
@@ -80,7 +93,7 @@ struct Library {
 
 extension Show {
     func mark(_ list: some Sequence<Episode>, watched: Bool) {
-        for episode in list where (episode.watchedAt != nil) != watched {
+        for episode in list where (episode.watchedAt != nil) != watched && (!watched || episode.hasAired) {
             episode.watchedAt = watched ? .now : nil
         }
     }

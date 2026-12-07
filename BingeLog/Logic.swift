@@ -10,6 +10,11 @@ extension Sequence where Element == Episode {
         ordered.first { $0.watchedAt == nil && ($0.airDate ?? .distantFuture) <= now }
     }
 
+    /// The next episode that has not aired yet.
+    func upcoming(now: Date = .now) -> Episode? {
+        ordered.first { $0.watchedAt == nil && ($0.airDate ?? .distantPast) > now }
+    }
+
     /// Unwatched future episodes, soonest first. iOS keeps at most 64 pending
     /// local notifications, so the caller gets the nearest `limit`.
     func toNotify(now: Date = .now, limit: Int = 60) -> [Episode] {
@@ -31,12 +36,13 @@ struct Stats {
     var minutes = 0
     var episodes = 0
     var shows = 0
+    var movies = 0
     var byGenre: [(genre: String, minutes: Int)] = []
     var byMonth: [(month: Date, episodes: Int)] = []
     var minutesThisMonth = 0
     var thisMonth: Date
 
-    init(episodes all: [Episode], now: Date = .now, calendar: Calendar = .current) {
+    init(episodes all: [Episode], movies films: [Movie] = [], now: Date = .now, calendar: Calendar = .current) {
         thisMonth = calendar.dateInterval(of: .month, for: now)!.start
         var genres: [String: Int] = [:]
         var months: [Date: Int] = [:]
@@ -53,6 +59,14 @@ struct Stats {
             let month = calendar.dateInterval(of: .month, for: watchedAt)!.start
             months[month, default: 0] += 1
             if month == thisMonth { minutesThisMonth += runtime }
+        }
+        for movie in films {
+            guard let watchedAt = movie.watchedAt else { continue }
+            let runtime = movie.runtime ?? 0
+            minutes += runtime
+            movies += 1
+            for genre in movie.genres { genres[genre, default: 0] += runtime }
+            if calendar.dateInterval(of: .month, for: watchedAt)!.start == thisMonth { minutesThisMonth += runtime }
         }
         shows = showIDs.count
         byGenre = genres.map { ($0.key, $0.value) }.sorted { ($1.minutes, $0.genre) < ($0.minutes, $1.genre) }

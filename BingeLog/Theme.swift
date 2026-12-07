@@ -1,12 +1,14 @@
 import SwiftUI
 
 enum Theme {
-    static let ground = Color(hex: 0x0E0F13)
-    static let card = Color(hex: 0x1B1D24)
-    static let line = Color(hex: 0x2A2D37)
-    static let dim = Color(hex: 0x3A3E4A)
-    static let accent = Color(hex: 0xF5B544)
-    static let onAccent = Color(hex: 0x17130A)
+    static let ground = Color(hex: 0x0F0D12)
+    static let card = Color.white.opacity(0.07)
+    static let line = Color.white.opacity(0.12)
+    static let dim = Color.white.opacity(0.2)
+    static let accent = Color(hex: 0xF0A6E8)
+    static let onAccent = Color(hex: 0x1B1320)
+    static let violet = Color(hex: 0x9B4DCA)
+    static let pink = Color(hex: 0xE46BB3)
 }
 
 extension Color {
@@ -15,32 +17,76 @@ extension Color {
     }
 }
 
+/// Near-black ground with soft violet, pink and amber glows.
+struct GlowBackground: View {
+    var body: some View {
+        ZStack {
+            Theme.ground
+            RadialGradient(colors: [Theme.violet.opacity(0.55), .clear], center: .topTrailing, startRadius: 0, endRadius: 420)
+            RadialGradient(colors: [Theme.pink.opacity(0.3), .clear], center: UnitPoint(x: 0, y: 0.6), startRadius: 0, endRadius: 360)
+            RadialGradient(colors: [Color(hex: 0xF2A65A).opacity(0.16), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 300)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+func tmdbImage(_ path: String?, size: String = "w342") -> URL? {
+    path.flatMap { URL(string: "https://image.tmdb.org/t/p/\(size)\($0)") }
+}
+
 extension View {
-    func card(radius: CGFloat = 18, padding: CGFloat = 10) -> some View {
-        self.padding(padding).background(Theme.card, in: .rect(cornerRadius: radius))
+    /// Glass card: faint fill with a thin light outline.
+    func card(radius: CGFloat = 26, padding: CGFloat = 10) -> some View {
+        self.padding(padding)
+            .background(Theme.card, in: .rect(cornerRadius: radius))
+            .overlay(RoundedRectangle(cornerRadius: radius).stroke(Theme.line, lineWidth: 1))
     }
 
-    /// Every tab pushes show pages the same way.
+    /// Round glass button face, 44 pt.
+    func glassCircle() -> some View {
+        frame(width: 44, height: 44)
+            .background(Theme.card, in: .circle)
+            .overlay(Circle().stroke(Theme.dim, lineWidth: 1))
+    }
+
+    /// Every tab pushes show and movie pages the same way.
     func showDestinations() -> some View {
-        navigationDestination(for: ShowRef.self) { ShowDetailView(ref: $0) }
+        navigationDestination(for: ShowRef.self) { ref in
+            if ref.isMovie { MovieDetailView(ref: ref) } else { ShowDetailView(ref: ref) }
+        }
     }
 }
 
 struct SectionLabel: View {
     let title: String
-    var color: Color = .secondary
+    var color: Color = .primary
 
-    init(_ title: String, color: Color = .secondary) {
+    init(_ title: String, color: Color = .primary) {
         self.title = title
         self.color = color
     }
 
     var body: some View {
-        Text(title.uppercased())
-            .font(.footnote.weight(.semibold))
-            .kerning(1)
+        Text(title)
+            .font(.title3.weight(.medium))
             .foregroundStyle(color)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Small white capsule label, e.g. "New" or "Continue".
+struct Chip: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Theme.onAccent)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(.white, in: .capsule)
     }
 }
 
@@ -49,16 +95,20 @@ struct Poster: View {
     let path: String?
     var width: CGFloat? = 44
     var ratio: CGFloat = 1.5 // height over width
-    var radius: CGFloat = 8
+    var radius: CGFloat = 12
 
     var body: some View {
         Theme.line
             .aspectRatio(1 / ratio, contentMode: .fit)
             .overlay {
-                AsyncImage(url: path.flatMap { URL(string: "https://image.tmdb.org/t/p/w342\($0)") }) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    Color.clear
+                let url = tmdbImage(path)
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill()
+                    } else if phase.error != nil {
+                        // AsyncImage gives up if its load is cancelled mid-scroll; try once more.
+                        AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
+                    }
                 }
             }
             .clipShape(.rect(cornerRadius: radius))
@@ -80,7 +130,7 @@ struct ShowRow<Trailing: View>: View {
                 HStack(spacing: 12) {
                     Poster(path: show.posterPath)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(show.name).font(.headline)
+                        Text(show.name).font(.headline.weight(.medium))
                         Text("\(episode.code) · \(episode.name)").font(.subheadline).foregroundStyle(.secondary)
                         if showsProgress {
                             ProgressView(value: Double(show.watchedCount), total: Double(max(show.episodes.count, 1)))
@@ -93,6 +143,6 @@ struct ShowRow<Trailing: View>: View {
             .buttonStyle(.plain)
             trailing
         }
-        .card()
+        .card(padding: 12)
     }
 }

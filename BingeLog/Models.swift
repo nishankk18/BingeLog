@@ -41,8 +41,28 @@ final class Episode {
     var hasAired: Bool { (airDate ?? .distantFuture) <= .now }
 }
 
-/// Navigation value for a show, tracked or not.
+@Model
+final class Movie {
+    @Attribute(.unique) var id: Int
+    var title: String
+    var posterPath: String?
+    var genres: [String] = []
+    var runtime: Int?
+    var releaseDate: Date?
+    var addedAt: Date = Date.now
+    var watchedAt: Date?
+
+    init(id: Int, title: String) {
+        self.id = id
+        self.title = title
+    }
+
+    var ref: ShowRef { ShowRef(id: id, name: title, isMovie: true) }
+}
+
+/// Navigation value for a show or movie, tracked or not.
 struct ShowRef: Hashable {
     let id: Int
     let name: String
+    var isMovie = false
 }

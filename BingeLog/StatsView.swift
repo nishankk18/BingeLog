@@ -4,23 +4,28 @@ import SwiftUI
 
 struct StatsView: View {
     @Query private var episodes: [Episode]
+    @Query private var movies: [Movie]
 
     var body: some View {
         NavigationStack {
-            let stats = Stats(episodes: episodes)
+            let stats = Stats(episodes: episodes, movies: movies)
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
-                        SectionLabel("Time watched", color: Theme.accent)
-                        Text(duration(stats.minutes)).font(.system(.largeTitle, weight: .bold)).monospacedDigit()
+                        Text("Time watched").font(.subheadline).foregroundStyle(.white.opacity(0.8))
+                        Text(duration(stats.minutes)).font(.system(size: 48, weight: .regular)).monospacedDigit()
                         Text("\(duration(stats.minutesThisMonth)) this month").font(.footnote).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .card(radius: 24, padding: 18)
+                    .padding(20)
+                    .background(LinearGradient(colors: [Theme.violet.opacity(0.6), Theme.pink.opacity(0.35)],
+                                               startPoint: .topLeading, endPoint: .bottomTrailing), in: .rect(cornerRadius: 32))
+                    .overlay(RoundedRectangle(cornerRadius: 32).stroke(Theme.line, lineWidth: 1))
 
                     HStack(spacing: 12) {
                         tile(stats.episodes, "Episodes")
                         tile(stats.shows, "Shows")
+                        tile(stats.movies, "Movies")
                     }
 
                     if !stats.byMonth.isEmpty {
@@ -59,10 +64,10 @@ struct StatsView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 20)
             }
-            .background(Theme.ground)
+            .background { GlowBackground() }
             .overlay {
-                if stats.episodes == 0 {
-                    ContentUnavailableView("No stats yet", systemImage: "chart.bar", description: Text("Mark episodes watched to see your totals."))
+                if stats.episodes + stats.movies == 0 {
+                    ContentUnavailableView("No stats yet", systemImage: "chart.bar", description: Text("Mark episodes or movies watched to see your totals."))
                         .background(Theme.ground)
                 }
             }
@@ -76,7 +81,7 @@ struct StatsView: View {
 
     private func tile(_ value: Int, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(value.formatted()).font(.title.bold()).monospacedDigit()
+            Text(value.formatted()).font(.title.weight(.regular)).monospacedDigit()
             Text(label).font(.footnote).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

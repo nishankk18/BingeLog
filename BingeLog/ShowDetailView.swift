@@ -21,29 +21,10 @@ struct ShowDetailView: View {
         let show = tracked.first
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Theme.line
-                    .frame(height: 200)
-                    .overlay {
-                        AsyncImage(url: details?.backdropPath.flatMap { URL(string: "https://image.tmdb.org/t/p/w780\($0)") }) { image in
-                            image.resizable().scaledToFill()
-                        } placeholder: {
-                            Color.clear
-                        }
-                    }
-                    .clipped()
-                    .accessibilityHidden(true)
+                DetailHeader(backdropPath: details?.backdropPath, posterPath: details?.posterPath ?? show?.posterPath,
+                             title: ref.name, subtitle: subtitle(show))
 
                 Group {
-                    HStack(alignment: .bottom, spacing: 14) {
-                        Poster(path: details?.posterPath ?? show?.posterPath, width: 96, radius: 14)
-                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.ground, lineWidth: 3))
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(ref.name).font(.title2.bold())
-                            Text(subtitle(show)).font(.footnote).foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.top, -64)
-
                     HStack(spacing: 12) {
                         if let show {
                             VStack(alignment: .leading, spacing: 6) {
@@ -57,17 +38,8 @@ struct ShowDetailView: View {
                                 .tint(.primary)
                                 .accessibilityHint("Removes the show")
                         } else {
-                            Button {
-                                add()
-                            } label: {
-                                Label(adding ? "Adding…" : "Add to my shows", systemImage: "plus")
-                                    .fontWeight(.semibold)
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.large)
-                            .foregroundStyle(Theme.onAccent)
-                            .disabled(adding)
+                            PrimaryButton(title: adding ? "Adding…" : "Add to my shows", systemImage: "plus") { add() }
+                                .disabled(adding)
                         }
                     }
 
@@ -76,53 +48,18 @@ struct ShowDetailView: View {
                         Text(overview).font(.subheadline).foregroundStyle(.secondary)
                     }
 
-                    let providers = details?.streaming(in: Locale.current.region?.identifier ?? "US") ?? []
-                    if !providers.isEmpty {
-                        SectionLabel("Where to watch")
-                        ScrollView(.horizontal) {
-                            HStack(spacing: 8) {
-                                ForEach(providers, id: \.self) { provider in
-                                    HStack(spacing: 8) {
-                                        Poster(path: provider.logoPath, width: 24, ratio: 1, radius: 6)
-                                        Text(provider.providerName).font(.subheadline)
-                                    }
-                                    .padding(.leading, 6)
-                                    .padding(.trailing, 12)
-                                    .frame(height: 36)
-                                    .background(Theme.card, in: .capsule)
-                                }
-                            }
-                        }
-                        .scrollIndicators(.hidden)
-                        Text("Streaming availability provided by JustWatch.").font(.caption2).foregroundStyle(.secondary)
-                    }
+                    ProvidersSection(providers: details?.streaming(in: deviceRegion) ?? [])
 
                     if let show { seasons(show) }
 
-                    if let similar = details?.recommendations?.results, !similar.isEmpty {
-                        SectionLabel("More like this")
-                        ScrollView(.horizontal) {
-                            HStack(alignment: .top, spacing: 12) {
-                                ForEach(similar) { item in
-                                    NavigationLink(value: item.ref) {
-                                        VStack(alignment: .leading, spacing: 6) {
-                                            Poster(path: item.posterPath, width: 100, radius: 12)
-                                            Text(item.name).font(.caption).lineLimit(1).frame(width: 100, alignment: .leading)
-                                        }
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
-                        .scrollIndicators(.hidden)
-                    }
+                    SimilarRow(items: details?.recommendations?.results ?? [])
                 }
                 .padding(.horizontal, 20)
             }
             .padding(.bottom, 20)
         }
         .ignoresSafeArea(edges: .top)
-        .background(Theme.ground)
+        .background { GlowBackground() }
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Remove \(ref.name)? Its watch history will be deleted.", isPresented: $confirmingRemove, titleVisibility: .visible) {
             Button("Remove", role: .destructive) {
@@ -148,7 +85,8 @@ struct ShowDetailView: View {
         let next = show.episodes.next()
         let current = pickedSeason ?? next?.season ?? numbers.first ?? 1
         let episodes = bySeason[current] ?? []
-        let allWatched = episodes.allSatisfy { $0.watchedAt != nil }
+        let aired = episodes.filter(\.hasAired)
+        let allWatched = aired.allSatisfy { $0.watchedAt != nil }
 
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
@@ -156,7 +94,7 @@ struct ShowDetailView: View {
                     Button("Season \(number)") { pickedSeason = number }
                         .buttonStyle(.borderedProminent)
                         .buttonBorderShape(.capsule)
-                        .tint(number == current ? Theme.accent : Theme.card)
+                        .tint(number == current ? .white : Theme.card)
                         .foregroundStyle(number == current ? Theme.onAccent : .primary)
                         .fontWeight(.semibold)
                         .accessibilityAddTraits(number == current ? .isSelected : [])
@@ -178,6 +116,7 @@ struct ShowDetailView: View {
         }
         .font(.subheadline.weight(.semibold))
         .frame(maxWidth: .infinity, minHeight: 44)
+        .disabled(aired.isEmpty)
     }
 
     private func episodeRow(_ episode: Episode, in show: Show, isNext: Bool) -> some View {
@@ -201,7 +140,7 @@ struct ShowDetailView: View {
                         .foregroundStyle(isNext ? Theme.accent : .secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: watched ? "checkmark.circle.fill" : "circle")
+                Image(systemName: watched ? "checkmark.circle.fill" : episode.hasAired ? "circle" : "clock")
                     .font(.title2)
                     .foregroundStyle(watched || isNext ? Theme.accent : Theme.dim)
             }
@@ -210,7 +149,9 @@ struct ShowDetailView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityValue(watched ? "Watched" : "Not watched")
+        .disabled(!watched && !episode.hasAired)
+        .sensoryFeedback(.selection, trigger: watched)
+        .accessibilityValue(watched ? "Watched" : episode.hasAired ? "Not watched" : "Not aired yet")
         .contextMenu {
             Button("Mark this and all previous watched", systemImage: "checkmark.circle") {
                 show.markThroughWatched(episode)

@@ -3,6 +3,9 @@ import SwiftUI
 
 struct UpNextView: View {
     @Query(sort: \Show.name) private var shows: [Show]
+    @Query(sort: \Movie.addedAt, order: .reverse) private var movies: [Movie]
+    @Environment(\.modelContext) private var context
+    @State private var lastMarked: Episode?
 
     var body: some View {
         NavigationStack {
@@ -25,37 +28,83 @@ struct UpNextView: View {
                         ForEach(queue.dropFirst(), id: \.show.id) { show, episode in
                             ShowRow(show: show, episode: episode, showsProgress: true) {
                                 Button("Mark \(show.name) \(episode.code) watched", systemImage: "checkmark") {
-                                    withAnimation { episode.watchedAt = .now }
+                                    mark(episode)
                                 }
                                 .labelStyle(.iconOnly)
                                 .fontWeight(.bold)
-                                .frame(width: 44, height: 44)
-                                .overlay(Circle().stroke(Theme.accent, lineWidth: 1.5))
+                                .foregroundStyle(.white)
+                                .glassCircle()
                             }
                         }
                     }
-                    if !caughtUp.isEmpty {
-                        SectionLabel("Caught up")
+                    let watchlist = movies.filter { $0.watchedAt == nil }
+                    if !watchlist.isEmpty {
+                        SectionLabel("Movies to watch")
                         ScrollView(.horizontal) {
-                            HStack(spacing: 10) {
-                                ForEach(caughtUp) { show in
-                                    NavigationLink(value: ShowRef(id: show.id, name: show.name)) {
-                                        Poster(path: show.posterPath, width: 64, radius: 10)
+                            HStack(alignment: .top, spacing: 12) {
+                                ForEach(watchlist) { movie in
+                                    NavigationLink(value: movie.ref) {
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            Poster(path: movie.posterPath, width: 96, radius: 12)
+                                            Text(movie.title).font(.caption).lineLimit(1).frame(width: 96, alignment: .leading)
+                                        }
                                     }
-                                    .accessibilityLabel(show.name)
+                                    .buttonStyle(.plain)
                                 }
                             }
                         }
                         .scrollIndicators(.hidden)
                     }
+                    if !caughtUp.isEmpty {
+                        SectionLabel("Caught up")
+                        ForEach(caughtUp) { show in
+                            NavigationLink(value: ShowRef(id: show.id, name: show.name)) {
+                                HStack(spacing: 12) {
+                                    Poster(path: show.posterPath)
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(show.name).font(.headline.weight(.medium))
+                                        Text(returns(show)).font(.subheadline).foregroundStyle(.secondary)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            .card()
+                        }
+                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 20)
             }
-            .background(Theme.ground)
+            .background { GlowBackground() }
+            .refreshable { await Library(context: context).refreshAll() }
+            .safeAreaInset(edge: .bottom) {
+                if let episode = lastMarked {
+                    HStack {
+                        Text("Marked \(episode.code) watched").font(.subheadline)
+                        Spacer()
+                        Button("Undo") {
+                            withAnimation { episode.watchedAt = nil; lastMarked = nil }
+                        }
+                        .fontWeight(.semibold)
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 48)
+                    .background(.ultraThinMaterial, in: .capsule)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 8)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .task(id: episode.tmdbID) {
+                        try? await Task.sleep(for: .seconds(5))
+                        if !Task.isCancelled { withAnimation { lastMarked = nil } }
+                    }
+                }
+            }
+            .sensoryFeedback(.success, trigger: lastMarked?.tmdbID) { _, new in new != nil }
             .overlay {
-                if shows.isEmpty {
-                    ContentUnavailableView("No shows yet", systemImage: "tv", description: Text("Find a show in Discover to start tracking it."))
+                if shows.isEmpty, movies.allSatisfy({ $0.watchedAt != nil }) {
+                    ContentUnavailableView("Nothing to watch yet", systemImage: "tv", description: Text("Find a show or movie in Discover to start tracking it."))
                 }
             }
             .navigationTitle("Up Next")
@@ -63,39 +112,71 @@ struct UpNextView: View {
         }
     }
 
+    private func mark(_ episode: Episode) {
+        withAnimation {
+            episode.watchedAt = .now
+            lastMarked = episode
+        }
+    }
+
+    private func returns(_ show: Show) -> String {
+        if let next = show.episodes.upcoming(), let date = next.airDate {
+            return "\(next.code) · \(date.formatted(.dateTime.weekday(.abbreviated).month().day()))"
+        }
+        return ["Ended", "Canceled"].contains(show.status) ? show.status : "No new episodes announced"
+    }
+
     private func hero(_ show: Show, _ episode: Episode) -> some View {
-        VStack(spacing: 14) {
+        ZStack(alignment: .bottom) {
             NavigationLink(value: ShowRef(id: show.id, name: show.name)) {
-                HStack(alignment: .top, spacing: 14) {
-                    Poster(path: show.posterPath, width: 104, radius: 14)
-                    VStack(alignment: .leading, spacing: 6) {
-                        SectionLabel("Continue watching", color: Theme.accent)
-                        Text(show.name).font(.title2.bold())
-                        Text("\(episode.code) · \(episode.name)").font(.callout)
-                        if let runtime = episode.runtime {
-                            Text("\(runtime) min").font(.footnote).foregroundStyle(.secondary)
+                Theme.line
+                    .aspectRatio(0.92, contentMode: .fit)
+                    .overlay(alignment: .top) {
+                        AsyncImage(url: tmdbImage(show.posterPath, size: "w780")) { image in
+                            image.resizable().scaledToFill()
+                        } placeholder: {
+                            Color.clear
                         }
-                        Spacer(minLength: 8)
-                        ProgressView(value: Double(show.watchedCount), total: Double(max(show.episodes.count, 1)))
-                        Text("\(show.watchedCount) of \(show.episodes.count) watched")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .contentShape(.rect)
+                    .overlay {
+                        LinearGradient(colors: [.clear, Color(hex: 0x2A0F33).opacity(0.75), Color(hex: 0x2A0F33)],
+                                       startPoint: .center, endPoint: .bottom)
+                    }
+                    .overlay(alignment: .topTrailing) { Chip("Continue").padding(16) }
+                    .overlay(alignment: .bottomLeading) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(show.name).font(.largeTitle.weight(.regular)).lineLimit(2)
+                            Text("\(episode.code) · \(episode.name)").font(.callout)
+                            HStack(spacing: 14) {
+                                if let runtime = episode.runtime { Label("\(runtime) min", systemImage: "clock") }
+                                Label("\(show.watchedCount) of \(show.episodes.count)", systemImage: "checkmark.circle")
+                            }
+                            .font(.footnote)
+                            .foregroundStyle(.white.opacity(0.8))
+                            ProgressView(value: Double(show.watchedCount), total: Double(max(show.episodes.count, 1)))
+                                .tint(.white)
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 84)
+                    }
+                    .clipShape(.rect(cornerRadius: 36))
+                    .overlay(RoundedRectangle(cornerRadius: 36).stroke(Theme.line, lineWidth: 1))
+                    .contentShape(.rect)
             }
             .buttonStyle(.plain)
 
             Button {
-                withAnimation { episode.watchedAt = .now }
+                mark(episode)
             } label: {
-                Text("Mark watched").fontWeight(.semibold).frame(maxWidth: .infinity)
+                Label("Mark watched", systemImage: "checkmark").fontWeight(.semibold).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
             .controlSize(.large)
+            .tint(.white)
             .foregroundStyle(Theme.onAccent)
+            .padding(16)
         }
-        .card(radius: 24, padding: 16)
     }
 }
