@@ -122,11 +122,12 @@ struct BingeLogTests {
         #expect(items.map(\.isAnime) == [false, true])
 
         let season = """
-        {"episodes": [{"id": 1, "name": "Pilot", "season_number": 1, "episode_number": 1, "air_date": "2024-03-05", "runtime": 45},
+        {"episodes": [{"id": 1, "name": "Pilot", "season_number": 1, "episode_number": 1, "overview": "It begins.", "air_date": "2024-03-05", "runtime": 45},
                       {"id": 2, "name": "TBA", "season_number": 1, "episode_number": 2, "air_date": null, "runtime": null}]}
         """
         let episodes = try TMDBClient.decoder.decode(SeasonDetails.self, from: Data(season.utf8)).episodes
         #expect(episodes.map(\.runtime) == [45, nil])
+        #expect(episodes.map(\.overview) == ["It begins.", nil])
         let date = try #require(TMDBClient.day(episodes[0].airDate))
         #expect(Calendar.current.dateComponents([.year, .month, .day], from: date) == DateComponents(year: 2024, month: 3, day: 5))
         #expect(TMDBClient.day(episodes[1].airDate) == nil)

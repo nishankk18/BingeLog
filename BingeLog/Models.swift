@@ -28,6 +28,7 @@ final class Episode {
     var season: Int = 0
     var number: Int = 0
     var name: String = ""
+    var overview: String = ""
     var airDate: Date?
     var runtime: Int?
     var watchedAt: Date?

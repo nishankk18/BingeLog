@@ -35,6 +35,7 @@ struct Library {
             episode.season = item.seasonNumber
             episode.number = item.episodeNumber
             episode.name = item.name
+            episode.overview = item.overview ?? ""
             episode.airDate = TMDBClient.day(item.airDate)
             episode.runtime = item.runtime
         }

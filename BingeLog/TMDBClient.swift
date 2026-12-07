@@ -108,6 +108,7 @@ struct SeasonDetails: Decodable {
         let name: String
         let seasonNumber: Int
         let episodeNumber: Int
+        let overview: String?
         let airDate: String?
         let runtime: Int?
     }

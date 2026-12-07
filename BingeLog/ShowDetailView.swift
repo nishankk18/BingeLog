@@ -71,6 +71,10 @@ struct ShowDetailView: View {
         }
         .task {
             do { details = try await TMDBClient().details(ref.id) } catch { self.error = error.localizedDescription }
+            // Shows added before synopses existed, and ended shows that never refresh, get them here.
+            if let show = tracked.first, !show.episodes.isEmpty, show.episodes.allSatisfy(\.overview.isEmpty) {
+                try? await Library(context: context).sync(showID: ref.id)
+            }
         }
     }
 
@@ -140,6 +144,13 @@ struct ShowDetailView: View {
                     Text(isNext ? "Up next\(runtime)" : date + runtime)
                         .font(.caption)
                         .foregroundStyle(isNext ? Theme.accent : .secondary)
+                    if !episode.overview.isEmpty {
+                        Text(episode.overview)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(isNext ? nil : 3)
+                            .padding(.top, 2)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: watched ? "checkmark.circle.fill" : episode.hasAired ? "circle" : "clock")
@@ -147,6 +158,7 @@ struct ShowDetailView: View {
                     .foregroundStyle(watched || isNext ? Theme.accent : Theme.dim)
             }
             .padding(.horizontal, 14)
+            .padding(.vertical, 10)
             .frame(minHeight: 60)
             .contentShape(.rect)
         }
