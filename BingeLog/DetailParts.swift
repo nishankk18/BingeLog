@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 // Pieces shared by the show page and the movie page.
@@ -67,11 +68,14 @@ struct ProvidersSection: View {
 }
 
 struct SimilarRow: View {
+    @Query private var shows: [Show]
+    @Query private var movies: [Movie]
     let items: [ShowSummary]
     var isMovie = false
 
     var body: some View {
         if !items.isEmpty {
+            let trackedIDs = Set(isMovie ? movies.map(\.id) : shows.map(\.id))
             VStack(alignment: .leading, spacing: 10) {
                 SectionLabel("More like this")
                 ScrollView(.horizontal) {
@@ -80,6 +84,9 @@ struct SimilarRow: View {
                             NavigationLink(value: ShowRef(id: item.id, name: item.name, isMovie: isMovie)) {
                                 VStack(alignment: .leading, spacing: 6) {
                                     Poster(path: item.posterPath, width: 100, radius: 12)
+                                        .overlay(alignment: .bottomTrailing) {
+                                            AddBadge(id: item.id, name: item.name, isMovie: isMovie, tracked: trackedIDs.contains(item.id))
+                                        }
                                     Text(item.name).font(.caption).lineLimit(1).frame(width: 100, alignment: .leading)
                                 }
                             }
@@ -112,3 +119,49 @@ struct PrimaryButton: View {
 }
 
 var deviceRegion: String { Locale.current.region?.identifier ?? "US" }
+
+/// Corner badge on a poster: a checkmark once added, otherwise a plus menu that adds without opening the page.
+struct AddBadge: View {
+    @Environment(\.modelContext) private var context
+    @State private var error: String?
+    let id: Int
+    let name: String
+    let isMovie: Bool
+    let tracked: Bool
+
+    var body: some View {
+        if tracked {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.title3)
+                .foregroundStyle(Theme.onAccent, Theme.accent)
+                .padding(8)
+                .accessibilityLabel("Already added")
+        } else {
+            Menu {
+                Button(isMovie ? "Add to watchlist" : "Add to my shows", systemImage: "plus") { add(watched: false) }
+                Button(isMovie ? "Watched" : "Watched everything", systemImage: "checkmark") { add(watched: true) }
+            } label: {
+                Image(systemName: "plus.circle.fill")
+                    .font(.title)
+                    .foregroundStyle(.primary, .ultraThinMaterial)
+                    .padding(6)
+                    .contentShape(.rect)
+            }
+            .accessibilityLabel("Add \(name)")
+            .alert("Can't add \(name)", isPresented: Binding(get: { error != nil }, set: { _ in error = nil })) {
+            } message: { Text(error ?? "") }
+        }
+    }
+
+    private func add(watched: Bool) {
+        Task {
+            do {
+                let library = Library(context: context)
+                if isMovie { try await library.addMovie(id, watched: watched) }
+                else { try await library.addShow(id, watchedThrough: watched ? .max : nil) }
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
+    }
+}
