@@ -38,10 +38,22 @@ struct ShowDetailView: View {
                     } else {
                         HStack(spacing: 12) {
                             PrimaryButton(title: adding ? "Adding…" : "Add to my shows", systemImage: "plus") { add() }
-                            Button("Watched", systemImage: "checkmark") { add(watched: true) }
-                                .buttonStyle(.bordered)
-                                .controlSize(.large)
-                                .accessibilityLabel("Add with every aired episode watched")
+                            let seasons = (details?.seasons ?? []).map(\.seasonNumber).filter { $0 > 0 }.sorted()
+                            Group {
+                                if seasons.count > 1 {
+                                    Menu("Watched", systemImage: "checkmark") {
+                                        Button("Watched everything") { add(watchedThrough: .max) }
+                                        ForEach(seasons.dropLast(), id: \.self) { season in
+                                            Button("Watched up to season \(season)") { add(watchedThrough: season) }
+                                        }
+                                    }
+                                } else {
+                                    Button("Watched", systemImage: "checkmark") { add(watchedThrough: .max) }
+                                }
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.large)
+                            .accessibilityLabel("Add as already watched")
                         }
                         .disabled(adding)
                     }
@@ -242,15 +254,16 @@ struct ShowDetailView: View {
         }
     }
 
-    private func add(watched: Bool = false) {
+    /// `watchedThrough`: also tick every aired episode up to and including that season.
+    private func add(watchedThrough: Int? = nil) {
         adding = true
         Task {
             let library = Library(context: context)
             do {
                 try await library.sync(showID: ref.id)
                 let id = ref.id // fetched, not `tracked`: the query may not have refreshed yet
-                if watched, let show = try context.fetch(FetchDescriptor<Show>(predicate: #Predicate { $0.id == id })).first {
-                    show.mark(show.episodes, watched: true, backdated: true)
+                if let watchedThrough, let show = try context.fetch(FetchDescriptor<Show>(predicate: #Predicate { $0.id == id })).first {
+                    show.mark(show.episodes.filter { $0.season <= watchedThrough }, watched: true, backdated: true)
                 }
                 error = nil
                 await library.rescheduleAlerts()
