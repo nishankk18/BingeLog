@@ -2,6 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct DiscoverView: View {
+    @Environment(\.modelContext) private var context
     @Query private var tracked: [Show]
     @Query private var movies: [Movie]
     @State private var kind = MediaKind.tv
@@ -42,6 +43,18 @@ struct DiscoverView: View {
                                                     .foregroundStyle(Theme.onAccent, Theme.accent)
                                                     .padding(8)
                                                     .accessibilityLabel("Already added")
+                                            } else {
+                                                Menu {
+                                                    Button(kind == .movies ? "Add to watchlist" : "Add to my shows", systemImage: "plus") { add(show.id, watched: false) }
+                                                    Button(kind == .movies ? "Watched" : "Watched everything", systemImage: "checkmark") { add(show.id, watched: true) }
+                                                } label: {
+                                                    Image(systemName: "plus.circle.fill")
+                                                        .font(.title)
+                                                        .foregroundStyle(.primary, .ultraThinMaterial)
+                                                        .padding(6)
+                                                        .contentShape(.rect)
+                                                }
+                                                .accessibilityLabel("Add \(show.name)")
                                             }
                                         }
                                     Text(show.name).font(.footnote.weight(.semibold)).lineLimit(1)
@@ -83,6 +96,19 @@ struct DiscoverView: View {
                 }
             }
             .showDestinations()
+        }
+    }
+
+    private func add(_ id: Int, watched: Bool) {
+        let isMovie = kind == .movies // read now: the picker may change before the task runs
+        Task {
+            do {
+                let library = Library(context: context)
+                if isMovie { try await library.addMovie(id, watched: watched) }
+                else { try await library.addShow(id, watchedThrough: watched ? .max : nil) }
+            } catch {
+                self.error = error.localizedDescription
+            }
         }
     }
 }

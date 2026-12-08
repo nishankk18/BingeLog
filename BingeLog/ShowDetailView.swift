@@ -258,15 +258,9 @@ struct ShowDetailView: View {
     private func add(watchedThrough: Int? = nil) {
         adding = true
         Task {
-            let library = Library(context: context)
             do {
-                try await library.sync(showID: ref.id)
-                let id = ref.id // fetched, not `tracked`: the query may not have refreshed yet
-                if let watchedThrough, let show = try context.fetch(FetchDescriptor<Show>(predicate: #Predicate { $0.id == id })).first {
-                    show.mark(show.episodes.filter { $0.season <= watchedThrough }, watched: true, backdated: true)
-                }
+                try await Library(context: context).addShow(ref.id, watchedThrough: watchedThrough)
                 error = nil
-                await library.rescheduleAlerts()
             } catch {
                 self.error = error.localizedDescription
             }

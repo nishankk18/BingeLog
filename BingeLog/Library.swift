@@ -44,6 +44,15 @@ struct Library {
         try context.save()
     }
 
+    /// `watchedThrough`: also tick every aired episode up to and including that season.
+    func addShow(_ id: Int, watchedThrough: Int? = nil) async throws {
+        try await sync(showID: id)
+        if let watchedThrough, let show = try context.fetch(FetchDescriptor<Show>(predicate: #Predicate { $0.id == id })).first {
+            show.mark(show.episodes.filter { $0.season <= watchedThrough }, watched: true, backdated: true)
+        }
+        await rescheduleAlerts()
+    }
+
     func addMovie(_ id: Int, watched: Bool) async throws {
         let details = try await client.movie(id)
         let found = try context.fetch(FetchDescriptor<Movie>(predicate: #Predicate { $0.id == id })).first
