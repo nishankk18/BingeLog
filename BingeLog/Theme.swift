@@ -118,24 +118,23 @@ struct Poster: View {
     var width: CGFloat? = 44
     var ratio: CGFloat = 1.5 // height over width
     var radius: CGFloat = 12
+    @State private var image: UIImage?
 
     var body: some View {
         Theme.line
             .aspectRatio(1 / ratio, contentMode: .fit)
             .overlay {
-                let url = tmdbImage(path)
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                    } else if phase.error != nil {
-                        // AsyncImage gives up if its load is cancelled mid-scroll; try once more.
-                        AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
-                    }
-                }
+                if let image { Image(uiImage: image).resizable().scaledToFill() }
             }
             .clipShape(.rect(cornerRadius: radius))
             .frame(width: width)
             .accessibilityHidden(true)
+            // Not AsyncImage: it stays blank for good once a load is cancelled (scrolling, list updates).
+            // This task starts again each time the poster appears; URLSession's cache makes repeats cheap.
+            .task(id: path) {
+                guard image == nil || path == nil, let url = tmdbImage(path) else { return }
+                if let (data, _) = try? await URLSession.shared.data(from: url) { image = UIImage(data: data) }
+            }
     }
 }
 
