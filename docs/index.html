@@ -59,7 +59,7 @@
   .lede { font-size: 20px; color: var(--soft); max-width: 34em; margin: 0 0 30px; }
   .cta { display: flex; flex-wrap: wrap; gap: 12px; }
   .note { margin-top: 18px; font-size: 14px; color: var(--faint); }
-  .phone { justify-self: center; width: min(340px, 78vw); border-radius: 36px; filter: drop-shadow(0 40px 60px rgba(0,0,0,.55)); }
+  .phone { justify-self: center; width: min(340px, 78vw); height: auto; border-radius: 36px; border: 1px solid var(--line); box-shadow: 0 40px 80px rgba(0,0,0,.55); }
 
   section { padding: 84px 0; position: relative; }
   h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; letter-spacing: -.015em; margin: 0 0 14px; }
@@ -206,8 +206,7 @@
     <p class="sub">You need a Mac with Xcode and a free TMDB API key.</p>
     <div class="steps">
       <pre><code>brew install xcodegen
-git clone https://github.com/nishankk18/BingeLog.git
-cd BingeLog
+git clone https://github.com/nishankk18/BingeLog.git &amp;&amp; cd BingeLog
 cp Secrets.example.xcconfig Secrets.xcconfig
 <span class="c"># add your TMDB token and Apple team ID</span>
 xcodegen generate &amp;&amp; open BingeLog.xcodeproj</code></pre>
