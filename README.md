@@ -9,23 +9,39 @@
 **Track what you watch, see what's next, and get told when new episodes land. No account, no ads, no tracking: your library stays on your phone and in your own iCloud.**
 
 [![Stars](https://img.shields.io/github/stars/nishankk18/BingeLog?style=flat-square&logo=github&color=C77DFF)](https://github.com/nishankk18/BingeLog/stargazers)
+[![CI](https://img.shields.io/github/actions/workflow/status/nishankk18/BingeLog/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nishankk18/BingeLog/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/nishankk18/BingeLog?style=flat-square&color=C77DFF)](https://github.com/nishankk18/BingeLog/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/nishankk18/BingeLog?style=flat-square)](https://github.com/nishankk18/BingeLog/commits/main)
 [![Swift](https://img.shields.io/badge/Swift-6-F05138?style=flat-square&logo=swift&logoColor=white)](https://swift.org)
 [![iOS](https://img.shields.io/badge/iOS-18%2B-000000?style=flat-square&logo=apple&logoColor=white)](#quick-start)
-[![SwiftUI](https://img.shields.io/badge/SwiftUI-SwiftData-0A84FF?style=flat-square)](#how-it-is-built)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](CONTRIBUTING.md)
 
-**[Screenshots](#screenshots)** · **[Features](#features)** · **[Quick start](#quick-start)** · **[Privacy](#privacy)** · **[Report a bug](https://github.com/nishankk18/BingeLog/issues/new)**
+**[Quick start](#quick-start)** · **[Screenshots](#screenshots)** · **[Features](#features)** · **[Compare](#how-it-compares)** · **[FAQ](#faq)** · **[Roadmap](#roadmap)** · **[Report a bug](https://github.com/nishankk18/BingeLog/issues/new?template=bug_report.yml)**
 
 </div>
 
-<img src="docs/images/banner.png" alt="BingeLog: track every show, anime and movie you watch">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
+  <img alt="BingeLog: track every show, anime and movie you watch" src="docs/images/banner-light.png">
+</picture>
 
 <div align="center">
   <img src="docs/images/demo.gif" width="320" alt="BingeLog demo: Up Next, Discover, quick add, a show page, episodes, Calendar and Stats">
   <br>
   <sub><i>Up Next → Discover → quick add → show page → episodes → Calendar → Stats</i></sub>
 </div>
+
+## Run it in four commands
+
+```bash
+brew install xcodegen
+git clone https://github.com/nishankk18/BingeLog.git && cd BingeLog
+cp Secrets.example.xcconfig Secrets.xcconfig   # add your free TMDB token and Apple team ID
+xcodegen generate && open BingeLog.xcodeproj
+```
+
+Then press Run in Xcode. The [Quick start](#quick-start) explains each step.
 
 ## Screenshots
 
@@ -125,6 +141,24 @@ TV Time [shut down in July 2026](https://www.macrumors.com/2026/07/02/show-track
 </tr>
 </table>
 
+## How it compares
+
+Checked on 2026-12-12. Cells with a link are taken from that page; a dash means I couldn't confirm it. The unlinked rows describe how a hosted service works compared with an app that has no server.
+
+| | **BingeLog** | Trakt | Simkl | Serializd |
+|---|---|---|---|---|
+| Price | Free, MIT | Free tier; VIP $5.99/month or $60/year ([App Store](https://apps.apple.com/us/app/trakt/id1514873602)) | Free tier; paid Pro and VIP ([docs](https://docs.simkl.org/how-to-use-simkl/account-and-billing/subscription-plans)) | Free ([App Store](https://apps.apple.com/us/app/id1581244120)) |
+| Limits on the free plan | None | 250 watchlist items, 5 personal lists ([Trakt, 2026](https://forums.trakt.tv/t/updating-trakt-limits-for-2026/101592)) | 1,000 titles in the favourites list ([docs](https://docs.simkl.org/how-to-use-simkl/account-and-billing/subscription-plans/free)) | — |
+| Ads | None | — | On the free plan ([docs](https://docs.simkl.org/how-to-use-simkl/account-and-billing/subscription-plans/pro)) | — |
+| Account | None | Required | Required | Required |
+| Where your history lives | Your phone and your own iCloud | Trakt's servers | Simkl's servers | Serializd's servers |
+| Source code | Open | Closed | Closed | Closed |
+| Reviews, friends, social feed | No | Yes | Yes | Yes |
+| Android, web | No, iPhone only | Yes | Yes | — |
+| Install from the App Store | **No, you build it yourself** | Yes | Yes | Yes |
+
+Pick one of the others if you want a social feed, a web version or a one-tap install. Pick BingeLog if you want a private tracker with no limits that nobody can switch off.
+
 ## Quick start
 
 You need a Mac with Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen), and a free [TMDB](https://www.themoviedb.org/settings/api) API key. The project was built with Xcode 27.2 and targets iOS 18.
@@ -185,6 +219,65 @@ BingeLog has no server, no analytics and no account. It talks to exactly two hos
 - `image.tmdb.org` for posters and backdrops
 
 Your library and watch history are stored on the device and, if you are signed in to iCloud, in your private iCloud database. Nobody else can read it, including the author.
+
+## FAQ
+
+<details>
+<summary><b>Is it on the App Store?</b></summary>
+
+No. Today you build it with Xcode and run it on your own iPhone. A free Apple ID is enough for the Simulator; installing on a phone with iCloud sync needs a paid Apple Developer account.
+</details>
+
+<details>
+<summary><b>Why do I need my own TMDB key?</b></summary>
+
+Show and movie data comes from TMDB, whose free API is for personal, non-commercial use, so each person who builds the app uses their own key. The key is free and takes a couple of minutes to get. It stays in a git-ignored file on your Mac.
+</details>
+
+<details>
+<summary><b>Does it cost anything?</b></summary>
+
+No. There is no paid tier, no ads and no in-app purchase.
+</details>
+
+<details>
+<summary><b>Can I import my history from TV Time or Trakt?</b></summary>
+
+Not yet. TV Time deleted its users' data when it closed, so there is nothing to import from there. To catch up quickly, add a show with <b>Watched everything</b> or <b>Watched up to season N</b>.
+</details>
+
+<details>
+<summary><b>Is there an Android, iPad or web version?</b></summary>
+
+No. It is an iPhone app. It runs on iPad in iPhone layout only.
+</details>
+
+<details>
+<summary><b>What happens to my data if this project stops?</b></summary>
+
+Nothing. The app has no server to turn off, and your library is in your phone's storage and your own iCloud. The app would keep working for as long as TMDB's API does.
+</details>
+
+## Roadmap
+
+None of this is started and there are no dates. Vote with a 👍 on an issue, or [open a feature request](https://github.com/nishankk18/BingeLog/issues/new?template=feature_request.yml).
+
+- A TestFlight or App Store build, so nobody needs Xcode
+- Import from Trakt and from a CSV file
+- Home Screen and Lock Screen widgets for Up Next
+- Export your library to a file
+- A proper iPad layout
+- More languages
+
+## Contributing
+
+| I want to… | Do this |
+|---|---|
+| Report a bug | [Open a bug report](https://github.com/nishankk18/BingeLog/issues/new?template=bug_report.yml) |
+| Suggest a feature | [Open a feature request](https://github.com/nishankk18/BingeLog/issues/new?template=feature_request.yml) |
+| Ask a question | [Start a discussion](https://github.com/nishankk18/BingeLog/discussions) |
+| Fix something | Read [CONTRIBUTING.md](CONTRIBUTING.md), then send a pull request |
+| Report a security problem | Follow [SECURITY.md](SECURITY.md), privately |
 
 ## Status
 
