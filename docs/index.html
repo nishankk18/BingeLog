@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BingeLog: open-source TV, anime and movie tracker for iPhone</title>
+<meta name="description" content="Track what you watch, see what's next and get told when new episodes land. No account, no ads, no tracking. Free and open source.">
+<meta name="theme-color" content="#0b0a10">
+<link rel="icon" href="images/icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="BingeLog: the open-source TV, anime and movie tracker for iPhone">
+<meta property="og:description" content="Track what you watch, see what's next and get told when new episodes land. No account, no ads, no tracking.">
+<meta property="og:url" content="https://nishankk18.github.io/BingeLog/">
+<meta property="og:image" content="https://nishankk18.github.io/BingeLog/images/banner-dark.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root {
+    --bg: #0b0a10; --ink: #ffffff; --soft: #b2acc4; --faint: #7d7791;
+    --line: rgba(255,255,255,.10); --card: rgba(255,255,255,.045);
+    --accent: #e8a0ff; --accent-2: #c7417b; --violet: #7b2cbf;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .glow { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+  .glow::before, .glow::after { content: ""; position: absolute; border-radius: 50%; filter: blur(120px); }
+  .glow::before { width: 760px; height: 760px; right: -180px; top: -260px; background: var(--violet); opacity: .55; }
+  .glow::after { width: 560px; height: 560px; left: -200px; top: 420px; background: var(--accent-2); opacity: .28; }
+
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; text-decoration: none; }
+  .brand img { width: 36px; height: 36px; border-radius: 9px; }
+  nav .links { display: flex; gap: 26px; align-items: center; font-size: 15px; color: var(--soft); }
+  nav .links a { text-decoration: none; }
+  nav .links a:hover { color: var(--ink); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px; padding: 13px 22px; border-radius: 999px;
+    font-weight: 600; font-size: 16px; text-decoration: none; border: 1px solid transparent; transition: transform .15s, background .15s;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn.primary { background: #fff; color: #17121f; }
+  .btn.ghost { border-color: var(--line); background: var(--card); color: var(--ink); }
+  .btn.small { padding: 9px 16px; font-size: 14px; }
+  .btn svg { width: 18px; height: 18px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+
+  header.hero { position: relative; }
+  .hero-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding: 48px 0 96px; }
+  .eyebrow { display: inline-block; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--accent); font-size: 14px; font-weight: 600; }
+  h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.04; letter-spacing: -.02em; margin: 22px 0 20px; }
+  h1 span { background: linear-gradient(90deg, #f3c4ff, #e8a0ff 40%, #ff9ac1); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { font-size: 20px; color: var(--soft); max-width: 34em; margin: 0 0 30px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .note { margin-top: 18px; font-size: 14px; color: var(--faint); }
+  .phone { justify-self: center; width: min(340px, 78vw); border-radius: 36px; filter: drop-shadow(0 40px 60px rgba(0,0,0,.55)); }
+
+  section { padding: 84px 0; position: relative; }
+  h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; letter-spacing: -.015em; margin: 0 0 14px; }
+  .sub { color: var(--soft); max-width: 40em; margin: 0 0 40px; font-size: 18px; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 26px; }
+  .card h3 { margin: 0 0 8px; font-size: 19px; }
+  .card p { margin: 0; color: var(--soft); font-size: 16px; }
+  .card .ico { font-size: 26px; display: block; margin-bottom: 14px; }
+
+  .shots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+  .shots figure { margin: 0; text-align: center; }
+  .shots img { width: 100%; border-radius: 22px; border: 1px solid var(--line); display: block; }
+  .shots figcaption { margin-top: 12px; color: var(--soft); font-size: 15px; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  th, td { text-align: left; padding: 16px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--faint); font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; }
+  td:first-child { color: var(--soft); width: 46%; }
+  td:last-child { font-weight: 500; }
+  .table { background: var(--card); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; }
+  .table tr:last-child td { border-bottom: 0; }
+
+  pre { margin: 0; background: #06050a; border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; overflow-x: auto; font: 15px/1.75 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #e9e3f7; }
+  pre .c { color: var(--faint); }
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+  .steps ol { margin: 0; padding-left: 22px; color: var(--soft); }
+  .steps li { margin-bottom: 12px; }
+  .steps li b { color: var(--ink); }
+  .callout { margin-top: 22px; padding: 16px 20px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--soft); font-size: 15px; }
+
+  footer { border-top: 1px solid var(--line); padding: 36px 0 56px; color: var(--faint); font-size: 14px; }
+  footer .row { display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: space-between; }
+  footer a { color: var(--soft); }
+  footer p { max-width: 62em; margin: 18px 0 0; }
+
+  @media (max-width: 900px) {
+    .hero-grid { grid-template-columns: 1fr; padding-bottom: 56px; }
+    .grid { grid-template-columns: 1fr 1fr; }
+    .shots { grid-template-columns: repeat(5, 62vw); overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; }
+    .shots figure { scroll-snap-align: start; }
+    .steps { grid-template-columns: 1fr; }
+    nav .links a.hide { display: none; }
+    section { padding: 60px 0; }
+  }
+  @media (max-width: 560px) {
+    .grid { grid-template-columns: 1fr; }
+    th, td { padding: 13px 14px; }
+    td:first-child { width: 50%; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="glow"></div>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="#top"><img src="images/icon.png" alt=""> BingeLog</a>
+      <div class="links">
+        <a class="hide" href="#features">Features</a>
+        <a class="hide" href="#screens">Screens</a>
+        <a class="hide" href="#build">Build it</a>
+        <a class="btn ghost small" href="https://github.com/nishankk18/BingeLog">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.81.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.67.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
+          GitHub
+        </a>
+      </div>
+    </nav>
+
+    <div class="hero-grid" id="top">
+      <div>
+        <span class="eyebrow">Free and open source · iPhone</span>
+        <h1>Track every show, anime and movie <span>you watch.</span></h1>
+        <p class="lede">See what's next, get told when new episodes land, and find out how much you've watched. No account, no ads, no tracking. Your library stays on your phone and in your own iCloud.</p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/nishankk18/BingeLog">
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .67.42l1.88 3.82 4.21.61a.75.75 0 0 1 .42 1.28l-3.05 2.97.72 4.19a.75.75 0 0 1-1.09.79L8 12.35l-3.76 1.98a.75.75 0 0 1-1.09-.79l.72-4.19L.82 6.38a.75.75 0 0 1 .42-1.28l4.21-.61L7.33.67A.75.75 0 0 1 8 .25Z"/></svg>
+            Get it on GitHub
+          </a>
+          <a class="btn ghost" href="#build">How to build it</a>
+        </div>
+        <p class="note">Not on the App Store. You build it with Xcode and run it on your own iPhone.</p>
+      </div>
+      <img class="phone" src="images/demo.gif" width="460" height="940" alt="BingeLog on an iPhone, cycling through Up Next, Discover, quick add, a show page, episodes, Calendar and Stats">
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="features">
+  <div class="wrap">
+    <h2>Everything a tracker needs. Nothing it doesn't.</h2>
+    <p class="sub">Four tabs: Up Next, Calendar, Stats and Discover. No feed, no sign-up screen, no upsell.</p>
+    <div class="grid">
+      <div class="card"><span class="ico" aria-hidden="true">▶️</span><h3>Up Next</h3><p>The next unwatched episode of every show you follow, with one tap to mark it watched. Your movie watchlist sits on the same screen.</p></div>
+      <div class="card"><span class="ico" aria-hidden="true">🔎</span><h3>Discover</h3><p>Trending TV, popular anime and trending movies, with search. A + on every poster adds a title without opening it.</p></div>
+      <div class="card"><span class="ico" aria-hidden="true">⚡</span><h3>Catch up in one tap</h3><p>Add a show as "Watched everything" or "Watched up to season 3" instead of ticking two hundred episodes.</p></div>
+      <div class="card"><span class="ico" aria-hidden="true">🗓️</span><h3>Calendar and alerts</h3><p>New episodes and movie releases by day, and a notification when they come out. Pick the time, and add an early reminder.</p></div>
+      <div class="card"><span class="ico" aria-hidden="true">📊</span><h3>Stats</h3><p>Time watched in total and this month, episodes, shows and movies, a six-month chart and your top genres.</p></div>
+      <div class="card"><span class="ico" aria-hidden="true">🔒</span><h3>Private by design</h3><p>No server, no analytics, no account. The app talks to TMDB for show data and to nothing else.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="screens">
+  <div class="wrap">
+    <h2>The screens</h2>
+    <p class="sub">Real screenshots from the app, running on an iPhone 17 Pro.</p>
+    <div class="shots">
+      <figure><img src="images/up-next.png" loading="lazy" alt="Up Next: the next episode of each show with a Mark watched button"><figcaption>Up Next</figcaption></figure>
+      <figure><img src="images/discover.png" loading="lazy" alt="Discover: trending TV shows with a plus button on each poster"><figcaption>Discover</figcaption></figure>
+      <figure><img src="images/show.png" loading="lazy" alt="Show page: add, mark watched, where to watch and more like this"><figcaption>Show page</figcaption></figure>
+      <figure><img src="images/calendar.png" loading="lazy" alt="Calendar: upcoming episodes by day"><figcaption>Calendar</figcaption></figure>
+      <figure><img src="images/stats.png" loading="lazy" alt="Stats: time watched, episodes, shows, movies and a six-month chart"><figcaption>Stats</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="why">
+  <div class="wrap">
+    <h2>A tracker nobody can switch off</h2>
+    <p class="sub">TV Time <a href="https://www.macrumors.com/2026/07/02/show-tracking-app-tv-time-shutting-down/">shut down in July 2026</a> and its users' watch histories went with it. BingeLog is built so that can't happen to you.</p>
+    <div class="table">
+      <table>
+        <thead><tr><th>The problem</th><th>What BingeLog does</th></tr></thead>
+        <tbody>
+          <tr><td>The service closes and your history is gone.</td><td>There is no service. Your library is a database on your phone, synced through your own iCloud.</td></tr>
+          <tr><td>Ads, feeds and redesigns sit between you and your list.</td><td>Four tabs and nothing else.</td></tr>
+          <tr><td>You need an account to tick an episode.</td><td>No sign-up. Open it and start adding shows.</td></tr>
+          <tr><td>Free plans cap your watchlist.</td><td>No limits, no paid tier.</td></tr>
+          <tr><td>You can't see what a closed app does with your data.</td><td>Every line is on GitHub under the MIT licence.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="build">
+  <div class="wrap">
+    <h2>Build it in four commands</h2>
+    <p class="sub">You need a Mac with Xcode and a free TMDB API key.</p>
+    <div class="steps">
+      <pre><code>brew install xcodegen
+git clone https://github.com/nishankk18/BingeLog.git
+cd BingeLog
+cp Secrets.example.xcconfig Secrets.xcconfig
+<span class="c"># add your TMDB token and Apple team ID</span>
+xcodegen generate &amp;&amp; open BingeLog.xcodeproj</code></pre>
+      <div>
+        <ol>
+          <li><b>Install XcodeGen</b>, which creates the Xcode project from one small file.</li>
+          <li><b>Clone the repo</b> and copy the example secrets file.</li>
+          <li><b>Add your TMDB token</b> from themoviedb.org → Settings → API, and your Apple team ID.</li>
+          <li><b>Generate, open and press Run.</b></li>
+        </ol>
+        <div class="callout">Your key lives in a git-ignored file and never leaves your Mac. The full guide is in the <a href="https://github.com/nishankk18/BingeLog#quick-start">README</a>.</div>
+      </div>
+    </div>
+    <div class="cta" style="margin-top:36px">
+      <a class="btn primary" href="https://github.com/nishankk18/BingeLog">Open the repository</a>
+      <a class="btn ghost" href="https://github.com/nishankk18/BingeLog/releases/latest">Latest release</a>
+      <a class="btn ghost" href="https://github.com/nishankk18/BingeLog/issues/new/choose">Report a bug</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="row">
+      <span>BingeLog · MIT licence</span>
+      <span><a href="https://github.com/nishankk18/BingeLog">GitHub</a> · <a href="https://github.com/nishankk18/BingeLog/discussions">Discussions</a> · <a href="https://github.com/nishankk18/BingeLog#privacy">Privacy</a> · <a href="https://github.com/nishankk18/BingeLog/blob/main/SECURITY.md">Security</a></span>
+    </div>
+    <p>This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability is provided by JustWatch. Posters and artwork in the screenshots belong to their respective owners. BingeLog is not affiliated with TV Time.</p>
+  </div>
+</footer>
+
+</body>
+</html>
