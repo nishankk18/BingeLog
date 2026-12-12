@@ -19,6 +19,14 @@
 
 </div>
 
+<img src="docs/images/banner.png" alt="BingeLog: track every show, anime and movie you watch">
+
+<div align="center">
+  <img src="docs/images/demo.gif" width="320" alt="BingeLog demo: Up Next, Discover, quick add, a show page, episodes, Calendar and Stats">
+  <br>
+  <sub><i>Up Next → Discover → quick add → show page → episodes → Calendar → Stats</i></sub>
+</div>
+
 ## Screenshots
 
 <div align="center">
