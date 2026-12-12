@@ -1,0 +1,36 @@
+name: Bug report
+description: Something in BingeLog is broken or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+      placeholder: "1. Open Discover\n2. Tap + on a movie\n3. ..."
+    validations:
+      required: true
+  - type: dropdown
+    id: screen
+    attributes:
+      label: Where?
+      options: [Up Next, Calendar, Stats, Discover, Show page, Movie page, Settings, Notifications, iCloud sync, Building the app, Other]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and iOS version
+      placeholder: iPhone 17 Pro, iOS 26.5
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: BingeLog version or commit
+      placeholder: v1.0.0, or the commit you built from
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else
+      description: Drag images in here. Please do not paste your TMDB token.
