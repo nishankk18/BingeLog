@@ -194,6 +194,10 @@ This started as a personal app for one household and is shared as is. It is not 
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability is provided by JustWatch. Posters and artwork in the screenshots belong to their respective owners. BingeLog is not affiliated with TV Time.
 
+## Star history
+
+[![Star history chart](https://api.star-history.com/svg?repos=nishankk18/BingeLog&type=Date)](https://star-history.com/#nishankk18/BingeLog&Date)
+
 ## License
 
 [MIT](LICENSE)
